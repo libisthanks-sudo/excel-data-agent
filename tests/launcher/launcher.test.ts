@@ -80,9 +80,40 @@ function makeProjectCopy(withDist = true): string {
   return dir;
 }
 
-afterEach(() => {
-  for (const dir of tmpDirs.splice(0)) fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
-});
+/**
+ * 清理测试临时目录。Windows 上文件句柄/安全扫描释放可能滞后，
+ * 对 ENOTEMPTY/EBUSY 做外层重试（内层 rmSync 也带 maxRetries）。
+ */
+async function cleanupTmpDirs(): Promise<void> {
+  for (const dir of tmpDirs.splice(0)) {
+    let lastErr: unknown = null;
+    for (let attempt = 0; attempt < 12; attempt += 1) {
+      try {
+        fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+        lastErr = null;
+        break;
+      } catch (err) {
+        lastErr = err;
+        if (attempt === 11) {
+          try {
+            const list = (d: string): string[] =>
+              fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => {
+                const full = path.join(d, e.name);
+                return e.isDirectory() ? [full, ...list(full)] : [full];
+              });
+            console.error(`[cleanup] failed to remove ${dir}:`, lastErr, 'remaining:', list(dir));
+          } catch {
+            /* ignore listing error */
+          }
+        }
+        await new Promise((resolve) => setTimeout(resolve, 200));
+      }
+    }
+    if (lastErr) throw lastErr;
+  }
+}
+
+afterEach(cleanupTmpDirs);
 
 describe('静态服务器 server/serve.mjs', () => {
   it('GET / 与 Worker JS 均带完整 CSP 与安全头；POST 405；404 带安全头；防目录穿越', async () => {
