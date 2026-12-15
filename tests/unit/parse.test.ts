@@ -129,6 +129,32 @@ describe('parse/sheet：表头、扫描范围、空行、表头异常与合并�
     expect(warning?.message).toContain('列B');
   });
 
+  it('P2-1 前导 + 数值文本：解析为规范数值并正确计入统计，不崩溃', () => {
+    const sheet = analyzeAoa([
+      ['区域', '销售额'],
+      ['华东', '+5'],
+      ['华东', '+1,234.50'],
+      ['华北', 10],
+      ['华南', 20],
+    ]);
+    const sales = sheet.columns.find((c) => c.name === '销售额')!;
+    expect(sales.type).toBe('numeric');
+    expect(sales.numeric).toEqual({
+      sum: '1269.5',
+      mean: '317.375',
+      min: '5',
+      max: '1234.5',
+      participatingRows: 4,
+      nonNumericCount: 0,
+      nonNumericExamples: [],
+    });
+    expect(sheet.warnings.some((w) => w.code === 'MIXED_NON_NUMERIC')).toBe(false);
+    expect(sheet.insights[0].text).toBe(
+      '[Sheet1] 区域：按销售额合计最高的是「华东」，销售额合计 1,239.50，占全部销售额合计的 97.6% —— 区域分组对比',
+    );
+    expect(sheet.insights[1].text).toBe('[Sheet1] 销售额：整体合计 1,269.50，均值 317.38，参与统计 4 行 —— 整体规模');
+  });
+
   it('缺失率 >30% 警示（严格大于）；命名空列不重复触发', () => {
     const rows = [
       ['区域', '销售额', '空列'],

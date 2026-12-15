@@ -69,12 +69,12 @@ export function selectMetric(columns: ColumnAnalysis[]): MetricSelection | null 
 }
 
 const DIMENSION_EXCLUDED_KEYWORDS = ['日期', '时间', '编号', 'id', '序号', '年', '月', '日'];
+/** P3-2：ASCII 词边界匹配 id（与指标排除口径一致），避免误排除 Paid/Valid/Video/Provider 等 */
+const ID_TOKEN = /(?:^|[^a-z])id(?:[^a-z]|$)/i;
 
 function isExcludedDimensionName(name: string): boolean {
   const n = normalizeName(name);
-  const lower = n.toLowerCase();
-  // id 做大小写不敏感包含；其余按字面包含
-  return DIMENSION_EXCLUDED_KEYWORDS.some((k) => (k === 'id' ? lower.includes('id') : n.includes(k)));
+  return DIMENSION_EXCLUDED_KEYWORDS.some((k) => (k === 'id' ? ID_TOKEN.test(n) : n.includes(k)));
 }
 
 const DIMENSION_KEYWORD_GROUPS: readonly [1 | 2 | 3, readonly string[]][] = [

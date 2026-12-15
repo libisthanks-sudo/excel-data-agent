@@ -24,7 +24,20 @@ export function spawnWorker(): WorkerLike {
 export function preloadWorker(): void {
   if (preloaded) return;
   try {
-    preloaded = spawnWorker();
+    const worker = spawnWorker();
+    // P3-1：预加载期间 Worker 加载失败（chunk 缺失/瞬时错误）时丢弃失效实例，
+    // 避免首次分析取用已触发 error 的实例后只能等到 90s 硬超时；下次运行会重新创建 Worker。
+    const discard = (): void => {
+      if (preloaded === worker) preloaded = null;
+      try {
+        worker.terminate();
+      } catch {
+        // 忽略终止失败
+      }
+    };
+    worker.onerror = discard;
+    worker.onmessageerror = discard;
+    preloaded = worker;
   } catch {
     preloaded = null;
   }

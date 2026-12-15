@@ -68,14 +68,14 @@
 
 | 项 | 值/规则 |
 | --- | --- |
-| 解析前护栏（xlsx） | 自研 ZIP 中央目录解析汇总声明未压缩大小 upfront 拒绝；逐条目流式解压（`fflate` `Inflate`、小块缓冲）累计**实际解压字节数**并超限即中止；worksheet XML 读取 `<dimension>` 并与中央目录未压缩大小交叉校验（夸大/低估/缺失 → 回退流式 `<c` 计数且提前中止）；**包围盒约束（BIGDATA-3）**：dimension 与实际 `<c r>` 坐标的 `maxCol × maxRow` 均 ≤ `MAX_BOUNDING_CELLS = 6,000,000`，超限在 `XLSX.read` 前返回 `FILE_TOO_COMPLEX`；底层 fflate 解压异常统一包装为 `CORRUPT_FILE`（BIGDATA-4） |
+| 解析前护栏（xlsx） | 自研 ZIP 中央目录解析汇总声明未压缩大小 upfront 拒绝；逐条目流式解压（`fflate` `Inflate`、小块缓冲）累计**实际解压字节数**并超限即中止；worksheet XML 读取 `<dimension>` 并用**条目实测解压字节**做交叉校验（不信任中央目录声明值；夸大/低估/缺失则不采用 dimension，以实际 `<c>` 计数为准）；Sheet 估算取 `max(actualCellCount, 可信 dimensionCells)`，**跨 Sheet 强制执行 6,000,000 总预算并在扫描中尽早中止**；**包围盒约束（BIGDATA-3）**：dimension 与实际 `<c r>` 坐标的 `maxCol × maxRow` 均 ≤ `MAX_BOUNDING_CELLS = 6,000,000`，超限在 `XLSX.read` 前返回 `FILE_TOO_COMPLEX`；底层 fflate 解压异常统一包装为 `CORRUPT_FILE`（BIGDATA-4） |
 | 解析前护栏（xls，P2-7 简化） | 解析 OLE CFB 头/目录链完整性；检测 `EncryptedPackage`/`EncryptionInfo` → `ENCRYPTED_FILE`；定位 `Workbook`/`Book` 流校验流大小 ≤ 文件大小与解压上限；不做 BIFF 扫描，单元格数依赖解析后兜底；结构损坏 → `CORRUPT_FILE` |
 | 护栏阈值（A9 实测校准后保留） | 解压后 > **200 MB**、估算单元格 > **6,000,000** 或包围盒 `maxCol × maxRow` > **6,000,000**（`MAX_BOUNDING_CELLS`）→ `FILE_TOO_COMPLEX`，**不调用 `XLSX.read`**；解析后保留实际单元格数兜底断言 |
 | 阈值校准（T7 实测 + BIGDATA-3 回归） | 合法夹具护栏冒烟全部通过（`boundingCells` 与估算单元格一致）：5 MB 夹具 35.45 MiB / 1,100,010；18 MB 夹具 131.96 MiB / 4,000,010；20 MB 夹具 144.61 MiB / 4,380,010（阈值占用 72%/73%）；18 MB 长文本 35.79 MiB / 200,010。**200 MB / 6M / 包围盒 6M 阈值保留不改**，稀疏远列（A+XFD，6000 行，包围盒 98,304,000）在 `XLSX.read` 前被拒（见 `tests/perf/report.json` 的 `guardSmoke` 与 `tests/unit/sparse-and-corrupt.test.ts`） |
 | 峰值内存采集 | Playwright CDP：轮询 `Performance.getMetrics` 获取页面与 Worker target 的 `JSHeapUsedSize`/`JSHeapTotalSize`（建议 200 ms 间隔），记录峰值 `jsHeapPeakMB`；采样浏览器进程树 RSS 峰值 `browserRssPeakMB` |
 | 验收护栏（初值，T7 校准） | 页面+Worker JS 堆峰值 ≤ **1024 MB**；浏览器 RSS 峰值 ≤ **2048 MB**；全程无 crash/OOM。超限即 AC10/AC14 性能验收失败 |
 | 内存释放 | 逐 Sheet 提取后释放 SheetJS 工作表引用与原始格网；不长期持有整本 workbook 完整 cell 对象；每次运行结束/超时/重置 `terminate()` Worker |
-| 单测约束 | 护栏超限时必须断言 `XLSX.read` 未被调用；覆盖 ZIP 中央目录异常、无 `<dimension>`、`<c` 计数超限提前停止、`<dimension>` 交叉校验（夸大/低估回退）、实际解压字节上限、OLE 加密标记与损坏 OLE |
+| 单测约束 | 护栏超限时必须断言 `XLSX.read` 未被调用；覆盖 ZIP 中央目录异常、无 `<dimension>`、`<c` 计数超限提前停止、`<dimension>` 交叉校验（夸大/低估回退、基于实测解压字节而非伪造中央目录声明值）、多 Sheet 低估 dimension + 伪造中央目录大小触发跨 Sheet 总预算（扫描中提前中止）、实际解压字节上限、OLE 加密标记/FilePass 加密 xls 映射与损坏 OLE |
 
 ### 2.6 big.js 微基准与回退（T7 前置门禁）
 

@@ -194,12 +194,13 @@ function extractDimensionInfo(prefix: string): DimensionInfo | null {
 }
 
 /**
- * dimension 评估：BIGDATA-3 修复要点——
+ * dimension 解析与包围盒检查：BIGDATA-3 / P2-2 修复要点——
  * 1) 无论 XML 体积大小，dimension 声明的包围盒（maxCol × maxRow）超限立即拒绝（稀疏表不能靠“XML 很小”绕过）；
- * 2) 仅当 XML 体积与 dimension 单元格数匹配时才信任 dimension 作为 estimatedCells；否则由流式 <c> 扫描估算。
+ * 2) dimension 是否可信**不在此处决定**：交叉校验改在条目结束时用**实测解压字节**（finalizeSheetScan）判定，
+ *    不信任可由文件构造者伪造的 ZIP 中央目录 uncompressedSize。
  * 注意：实际包围盒由 scanCellTags 持续跟踪，不依赖是否信任 dimension。
  */
-function evaluateSheetScan(state: SheetScanState, declaredUncompressedSize: number, maxBoundingCells: number): void {
+function evaluateSheetScan(state: SheetScanState, maxBoundingCells: number): void {
   if (state.dimensionChecked) return;
   state.dimensionChecked = true;
   const dim = extractDimensionInfo(state.prefix);
@@ -217,8 +218,21 @@ function evaluateSheetScan(state: SheetScanState, declaredUncompressedSize: numb
       `Worksheet bounding box ${state.dimensionBBox} (${dim.maxCol}×${dim.maxRow}) exceeds limit ${maxBoundingCells}`,
     );
   }
-  const tooSmallForCells = declaredUncompressedSize > 0 && declaredUncompressedSize < dim.cells * MIN_XML_BYTES_PER_CELL;
-  const tooLargeForCells = declaredUncompressedSize > dim.cells * MAX_XML_BYTES_PER_CELL + 65536;
+  state.dimensionReliable = false;
+}
+
+/**
+ * P2-2：条目流式解压结束后，用**条目实测解压字节数**（actualUncompressedBytes）与 dimension 单元格数交叉校验，
+ * 决定是否信任 dimension（declaredUncompressedSize 仅来自中央目录，不再参与判定）。
+ */
+function finalizeDimensionReliability(state: SheetScanState, actualUncompressedBytes: number): void {
+  if (state.dimensionCells === null) {
+    state.dimensionReliable = false;
+    return;
+  }
+  const tooSmallForCells =
+    actualUncompressedBytes > 0 && actualUncompressedBytes < state.dimensionCells * MIN_XML_BYTES_PER_CELL;
+  const tooLargeForCells = actualUncompressedBytes > state.dimensionCells * MAX_XML_BYTES_PER_CELL + 65536;
   state.dimensionReliable = !tooSmallForCells && !tooLargeForCells;
 }
 
@@ -232,6 +246,7 @@ function scanCellTags(
   final: boolean,
   limits: GuardLimits,
   maxBoundingCells: number,
+  completedEstimatedCells: number,
 ): void {
   const buf = state.tagTail + text;
   const limit = final ? buf.length : Math.max(0, buf.length - TAG_SCAN_OVERLAP);
@@ -249,8 +264,13 @@ function scanCellTags(
     }
   }
   state.tagTail = buf.slice(Math.max(0, buf.length - TAG_SCAN_OVERLAP));
-  if (state.actualCellCount > limits.maxEstimatedCells) {
-    throw new AppError('FILE_TOO_COMPLEX', `Estimated cells exceed limit in ${state.entryName}`);
+  // P2-2：跨 Sheet 强制执行总单元格预算并在扫描过程中尽早中止（actualCellCount 是最终估算的严格下界）
+  const runningTotal = completedEstimatedCells + state.actualCellCount;
+  if (runningTotal > limits.maxEstimatedCells) {
+    throw new AppError(
+      'FILE_TOO_COMPLEX',
+      `Estimated cells ${runningTotal} exceeds limit ${limits.maxEstimatedCells} in ${state.entryName}`,
+    );
   }
   const actualBBox = state.actualMaxCol * state.actualMaxRow;
   if (actualBBox > maxBoundingCells) {
@@ -265,9 +285,9 @@ function scanDecompressedChunk(
   state: SheetScanState,
   text: string,
   final: boolean,
-  declaredUncompressedSize: number,
   limits: GuardLimits,
   maxBoundingCells: number,
+  completedEstimatedCells: number,
 ): void {
   if (!state.dimensionChecked) {
     if (!state.prefixFull) {
@@ -278,10 +298,10 @@ function scanDecompressedChunk(
       }
     }
     if (state.prefixFull || state.prefix.includes('<sheetData') || final) {
-      evaluateSheetScan(state, declaredUncompressedSize, maxBoundingCells);
+      evaluateSheetScan(state, maxBoundingCells);
     }
   }
-  scanCellTags(state, text, final, limits, maxBoundingCells);
+  scanCellTags(state, text, final, limits, maxBoundingCells, completedEstimatedCells);
 }
 
 interface StreamStats {
@@ -395,36 +415,42 @@ function guardZip(bytes: Uint8Array, limits: GuardLimits): GuardResult {
       };
     }
     const localState = state;
+    const bytesBefore = stats.actualBytes;
     const { aborted } = streamEntry(bytes, entry, stats, limits.maxDecompressedBytes, (chunk, final) => {
       if (!localState) return true;
       const text = decoder.decode(chunk, { stream: !final });
-      scanDecompressedChunk(localState, text, final, entry.uncompressedSize, limits, maxBoundingCells);
+      scanDecompressedChunk(localState, text, final, limits, maxBoundingCells, estimatedCells);
       return true;
     });
     if (aborted) {
       throw new AppError('FILE_TOO_COMPLEX', `Decompressed bytes exceed limit at ${entry.name}`);
     }
+    const entryActualBytes = stats.actualBytes - bytesBefore;
     if (localState) {
       // 空工作表 XML 或未触发评估时补评估
       if (!localState.dimensionChecked) {
-        evaluateSheetScan(localState, entry.uncompressedSize, maxBoundingCells);
+        evaluateSheetScan(localState, maxBoundingCells);
       }
+      // P2-2：用该条目实测解压字节（而非中央目录声明值）做 dimension 交叉校验
+      finalizeDimensionReliability(localState, entryActualBytes);
       const actualBBox = localState.actualMaxCol * localState.actualMaxRow;
       const sheetBounding = Math.max(localState.dimensionBBox, actualBBox);
       if (sheetBounding > maxBoundingCells) {
         throw new AppError('FILE_TOO_COMPLEX', `Worksheet bounding box ${sheetBounding} exceeds limit in ${entry.name}`);
       }
       boundingCells += sheetBounding;
-      const sheetEstimated = localState.dimensionReliable && localState.dimensionCells !== null
-        ? localState.dimensionCells
-        : localState.actualCellCount;
-      if (sheetEstimated > limits.maxEstimatedCells) {
-        throw new AppError('FILE_TOO_COMPLEX', `Estimated cells exceed limit in ${entry.name}`);
+      // P2-2：Sheet 估算取 max(实际 <c> 计数,可信 dimension 单元格数)，跨 Sheet 累加后执行总预算
+      const sheetEstimated = Math.max(
+        localState.actualCellCount,
+        localState.dimensionReliable && localState.dimensionCells !== null ? localState.dimensionCells : 0,
+      );
+      if (sheetEstimated > limits.maxEstimatedCells || estimatedCells + sheetEstimated > limits.maxEstimatedCells) {
+        throw new AppError(
+          'FILE_TOO_COMPLEX',
+          `Estimated cells ${estimatedCells + sheetEstimated} exceeds limit ${limits.maxEstimatedCells} in ${entry.name}`,
+        );
       }
       estimatedCells += sheetEstimated;
-      if (estimatedCells > limits.maxEstimatedCells) {
-        throw new AppError('FILE_TOO_COMPLEX', `Estimated cells ${estimatedCells} exceeds limit`);
-      }
     }
   }
   return {

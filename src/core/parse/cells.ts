@@ -53,8 +53,8 @@ export function parseNumericString(text: string): string | null {
   const trimmed = text.trim();
   if (!NUMERIC_STRING_RE.test(trimmed)) return null;
   const cleaned = trimmed.replace(/,/g, '');
-  // 规范化为 Big 可解析形式；保留原精度
-  return cleaned;
+  // P2-1：big.js 不接受前导 '+'，规范十进制字符串需去除可选前导 '+'（保留原精度与负号）
+  return cleaned.startsWith('+') ? cleaned.slice(1) : cleaned;
 }
 
 function classifyString(raw: string): ClassifiedCell {

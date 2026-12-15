@@ -196,3 +196,12 @@ flowchart LR
 - `scripts/package-release.mjs` 复制 `.bat`（/`.cmd`）时确定性将换行统一规范化为 CRLF（`replace(/\r\n|\r|\n/g, '\r\n')`），不依赖工作区 `.gitattributes` 是否已生效；`start.command` 等其他文件按字节复制。
 - `tests/launcher/release.test.ts` 新增断言：发布包 `start.bat` 含 CRLF、无裸 LF、无孤立 CR，且与源文件仅换行符差异（LF 或 CRLF 源均得到一致产物）；`start.command` 保持 LF。
 - 从干净检出重新 `npm run build && npm run release` 打包替换附件；发布包内 `start.bat` 为 CRLF（与 Windows CI 实测版本一致）。
+
+### 最终代码审查修复（P2-1 / P2-2 / P3-1 / P3-2 / P3-3）
+
+- **P2-1（数值前导 `+`）**：`parseNumericString` 去除可选前导 `+` 输出规范十进制字符串（`+3 → "3"`、`+1,234.50 → "1234.50"`），避免 `big.js` `Invalid number` 导致合法文件解析失败；`tests/unit/cells.test.ts` 与 `tests/unit/parse.test.ts` 增加单测与 `+5`/`+1,234.50` 集成回归（正确计入统计、无混入非数值警示）；`scripts/gen-fixtures.mjs` 独立期望口径同步。
+- **P2-2（护栏交叉校验与跨 Sheet 预算）**：`evaluateSheetScan` 仅解析 dimension 并做包围盒上限检查；新增 `finalizeDimensionReliability` 在条目结束时用**实测解压字节**（`stats.actualBytes` 差值）做 `<dimension>` 交叉校验，不信任中央目录 `uncompressedSize`；Sheet 估算取 `max(actualCellCount, 可信 dimensionCells)`；`scanCellTags` 以 `已完成 Sheet 估算 + 当前 actualCellCount` 对比 `MAX_ESTIMATED_CELLS` 在扫描中尽早中止；`loadWorkbook(bytes, limits?)` 支持测试注入阈值。新增 3 个护栏单测（两 Sheet 低估 dimension + 伪造中央目录大小 → `FILE_TOO_COMPLEX` 且 `XLSX.read` 零调用；预算充足时估算 2000 而非 2；实测字节 vs 伪造声明值交叉校验）；阈值 200 MB / 6M / 包围盒 6M 不变，guard-smoke 复测 5/18/20MB 与长文本均通过。
+- **P3-1（预加载 Worker 失败处理）**：`preloadWorker` 挂 `onerror`/`onmessageerror`，加载失败即丢弃并 `terminate()` 失效实例，后续 `defaultWorkerFactory` 新建 Worker；新增 `tests/component/workerClient.test.ts`（失败丢弃、首次分析正常完成不挂起、构造抛错不污染状态）。
+- **P3-2（维度 `id` 词边界）**：`isExcludedDimensionName` 对 `id` 改用 ASCII 词边界 `/(?:^|[^a-z])id(?:[^a-z]|$)/i`，`Paid/Valid/Video/Provider/width` 不再误排除，`ID/user_id/Order ID/订单id` 仍排除；`tests/unit/select.test.ts` 增加对照。
+- **P3-3（旧版加密 `.xls`）**：用合成 BIFF8 FilePass（0x002F，XOR）OLE 夹具验证：`guardWorkbook` 识别 OLE 通过，`loadWorkbook` 由 SheetJS `File is password-protected` 映射为不可重试的 `ENCRYPTED_FILE`（新增单测）。
+- `README.md` 已知限制补充 `MAX_BOUNDING_CELLS` 包围盒上限说明。

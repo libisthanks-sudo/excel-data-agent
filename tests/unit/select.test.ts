@@ -138,6 +138,25 @@ describe('selectDimensions：维度列 D1/D2 选择', () => {
     expect(dims2.d2).toBe(0); // 未命中候选按列顺序补足
   });
 
+  it('P3-2 维度名称排除 id 使用 ASCII 词边界：Paid/Valid/Video/Provider 不排除，ID/user_id/Order ID/订单id 排除', () => {
+    const cols = [
+      textCol(0, 'Paid', 3),
+      textCol(1, 'Valid', 3),
+      textCol(2, 'Video', 3),
+      textCol(3, 'Provider', 3),
+      textCol(4, 'ID', 3),
+      textCol(5, 'user_id', 3),
+      textCol(6, 'Order ID', 3),
+      textCol(7, '订单id', 3),
+      textCol(8, 'width', 3),
+    ];
+    const dims = selectDimensions(cols);
+    expect(dims.candidates).toEqual([0, 1, 2, 3, 8]);
+    expect(dims.d1).toBe(0);
+    expect(dims.d2).toBe(1);
+    expect(dims.reason).toBe('fallback');
+  });
+
   it('无候选返回 none / null', () => {
     expect(selectDimensions([col({ index: 0, name: '销售额' })])).toEqual({
       candidates: [],

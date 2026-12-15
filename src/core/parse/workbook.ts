@@ -1,7 +1,7 @@
 import * as XLSX from 'xlsx';
 import { AppError } from '../errors';
 import type { LoadedWorkbook, ParsedWorkbook } from '../types';
-import { guardWorkbook } from './guard';
+import { guardWorkbook, type GuardLimits } from './guard';
 import { extractSheet } from './sheet';
 
 /**
@@ -49,10 +49,13 @@ export function openWorkbook(u8: Uint8Array): LoadedWorkbook {
   };
 }
 
-/** 解析前护栏 + 工作簿读取 + 空工作簿检查（不含解析后单元格兜底） */
-export function loadWorkbook(bytes: ArrayBuffer | Uint8Array): LoadedWorkbook {
+/**
+ * 解析前护栏 + 工作簿读取 + 空工作簿检查（不含解析后单元格兜底）。
+ * limits 可选，供测试注入较小阈值；默认使用 guard.ts 的集中常量。
+ */
+export function loadWorkbook(bytes: ArrayBuffer | Uint8Array, limits?: GuardLimits): LoadedWorkbook {
   const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
-  guardWorkbook(u8);
+  guardWorkbook(u8, limits);
   return openWorkbook(u8);
 }
 

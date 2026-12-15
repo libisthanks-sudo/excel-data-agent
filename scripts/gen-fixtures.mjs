@@ -61,7 +61,7 @@ function classifyRaw(v) {
   if (typeof v === 'boolean') return { kind: 'text', value: v ? 'TRUE' : 'FALSE' };
   const s = String(v).trim();
   if (DATE_RE.test(s)) return { kind: 'date', value: s };
-  if (NUM_RE.test(s)) return { kind: 'numeric', value: s.replace(/,/g, '') };
+  if (NUM_RE.test(s)) return { kind: 'numeric', value: s.replace(/,/g, '').replace(/^\+/, '') };
   return { kind: 'text', value: s };
 }
 

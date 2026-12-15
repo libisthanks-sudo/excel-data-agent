@@ -29,7 +29,11 @@ describe('cells：空值/数值/日期/文本分类（data-model.md §3.2）', (
   it('数值解析：整数、小数、负数、千分位、前后空白；拒绝货币/百分号/括号负数/非数值', () => {
     expect(parseNumericString(' 1,234.50 ')).toBe('1234.50');
     expect(parseNumericString('-12.5')).toBe('-12.5');
-    expect(parseNumericString('+3')).toBe('+3');
+    // P2-1：前导 '+' 必须去除，输出规范十进制字符串（big.js 不接受 '+3'）
+    expect(parseNumericString('+3')).toBe('3');
+    expect(parseNumericString('+1,234.50')).toBe('1234.50');
+    expect(parseNumericString('+0.5')).toBe('0.5');
+    expect(parseNumericString(' +7 ')).toBe('7');
     expect(parseNumericString('12,345,678')).toBe('12345678');
     expect(parseNumericString('0')).toBe('0');
     for (const bad of ['$100', '100%', '(123)', 'N/A', '—', '-', '1,23', 'abc', '1e5']) {
@@ -40,6 +44,8 @@ describe('cells：空值/数值/日期/文本分类（data-model.md §3.2）', (
     const s = classifyCell({ t: 's', v: ' 1,000 ' });
     expect(s.kind).toBe('numeric');
     expect(s.value).toBe('1000');
+    expect(classifyCell('+5')).toEqual({ kind: 'numeric', value: '5' });
+    expect(classifyCell({ t: 's', v: '+1,234.50' })).toEqual({ kind: 'numeric', value: '1234.50' });
     expect(classifyCell('  xyz  ').value).toBe('xyz');
   });
 

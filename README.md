@@ -143,7 +143,7 @@ npm run build && npm run test:perf                           # 3 次中位数 �
 
 - 运行发布包需要系统已安装 **Node.js ≥20**（不处理用户文件，仅提供本机静态服务）；跨机器访问不在本期（仅绑定 `127.0.0.1`）。
 - 多级合并表头仅提示不解析；同一工作簿所有 Sheet 共用指定表头行（1–10，A2 默认口径）。
-- 单文件上限 20 MiB；超过护栏（解压 >200 MiB 或估算 >600 万单元格）返回 `FILE_TOO_COMPLEX` 并提示拆分文件。
+- 单文件上限 20 MiB；超过护栏（解压 >200 MiB、估算 >600 万单元格或包围盒 `maxCol × maxRow` >600 万）返回 `FILE_TOO_COMPLEX` 并提示拆分文件。
 - `start.bat` 无法在 macOS/Linux 本地执行：`tests/launcher/launcher.test.ts` 含 Windows-only 实测用例（`cmd.exe /c start.bat` 的缺 Node/18.x 桩/缺 dist/正常启动，POSIX 上跳过），由 `.github/workflows/ci.yml` 的 `windows-scripts` job 在 `windows-latest` 执行；`start.command` 用例在 Windows 上跳过。
 - 设计默认口径 A1、A3–A13 如需变更，应先修改 `design/` 再同步代码与测试。
 

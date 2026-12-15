@@ -43,7 +43,7 @@
 | `ac20-numeric-only.xlsx` | 仅含「销售额」「成本」两列 | AC20 |
 | `dup-columns.xlsx` | 同 Sheet 两列同名「销售额」（如 C 列与 F 列，均可加总/不同数值），验证展示名 `销售额（C列）` / `销售额（F列）` 与洞察消歧 | 重复列名可复核（P2-4） |
 | `totalm-negative.xlsx` | totalM < 0 的销售/退货列，验证占比 `—` 不带 `%` | A7/P2-2 |
-| 护栏夹具（测试运行时生成/内存构造） | ZIP 中央目录解压总和超限（高压缩比 XML）、`<dimension>` 缺失且 `<c` 计数超阈值（不误计 `<cols>`）、`<dimension>` 交叉校验（夸大/低估回退 `<c` 计数）、实际流式解压字节上限、**稀疏远列包围盒（A+XFD 6000 行：dimension 声明/缺失/低估三种变体，`maxCol×maxRow` 超 6M 在 `XLSX.read` 前返回 `FILE_TOO_COMPLEX`）**、**损坏 deflate 数据（`ac7-corrupt-deflate.xlsx` 映射 `CORRUPT_FILE` 不可重试）**、xls 加密 OLE 标记/损坏 OLE/流大小校验（P2-7 简化不做 BIFF 扫描）、损坏 ZIP；断言超限时 `XLSX.read` 未被调用 | 解析前护栏（P1-2/P2-5/P2-7/BIGDATA-3/BIGDATA-4） |
+| 护栏夹具（测试运行时生成/内存构造） | ZIP 中央目录解压总和超限（高压缩比 XML）、`<dimension>` 缺失且 `<c` 计数超阈值（不误计 `<cols>`）、`<dimension>` 交叉校验（夸大/低估回退 `<c` 计数；基于条目**实测解压字节**而非伪造中央目录声明值）、实际流式解压字节上限、**稀疏远列包围盒（A+XFD 6000 行：dimension 声明/缺失/低估三种变体，`maxCol×maxRow` 超 6M 在 `XLSX.read` 前返回 `FILE_TOO_COMPLEX`）**、**多 Sheet 低估 dimension + 伪造中央目录大小触发 6M 总预算（扫描中提前中止）**、**损坏 deflate 数据（`ac7-corrupt-deflate.xlsx` 映射 `CORRUPT_FILE` 不可重试）**、xls 加密 OLE 标记/FilePass 加密 BIFF8 xls（`ENCRYPTED_FILE`）/损坏 OLE/流大小校验（P2-7 简化不做 BIFF 扫描）、损坏 ZIP；断言超限时 `XLSX.read` 未被调用 | 解析前护栏（P1-2/P2-5/P2-7/BIGDATA-3/BIGDATA-4/审查 P2-2/P3-3） |
 | 其他规则边界（内存构造） | 80% 类型阈值（4/5、8/10、3/5 对照）、日期列/日期字符串/时区边界、`01/02/2024` 视为文本、`0 字节`、`totalM<0`、并列、空表头有数据占位列、表头行 1–10、`.xls` 样本、跨行合并表头、单列缺失 >30% 警示、命名空列不触发缺失率/洞察 | 单测/组件 |
 
 ## 3. 单元测试清单（Vitest）
