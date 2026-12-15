@@ -190,3 +190,9 @@ flowchart LR
 - 同步完善 `scripts/release-checks.mjs` 对 Windows 构建机路径（`<drive>:/Users|home|a/`）的检测。
 
 - **Windows 实测补齐**：`start.bat` 缺 dist 提示中的 `&&` 改为 `^&^&`（cmd 中未转义 `&&` 会被当作命令分隔符导致提示截断并误执行 `npm run build`）；拉取/清理临时目录的 `fs.rmSync` 增加 `maxRetries/retryDelay` 以应对 Windows 文件句柄释放延迟（ENOTEMPTY）。
+
+### BIGDATA-8（发布包 start.bat 换行可复现）
+
+- `scripts/package-release.mjs` 复制 `.bat`（/`.cmd`）时确定性将换行统一规范化为 CRLF（`replace(/\r\n|\r|\n/g, '\r\n')`），不依赖工作区 `.gitattributes` 是否已生效；`start.command` 等其他文件按字节复制。
+- `tests/launcher/release.test.ts` 新增断言：发布包 `start.bat` 含 CRLF、无裸 LF、无孤立 CR，且与源文件仅换行符差异（LF 或 CRLF 源均得到一致产物）；`start.command` 保持 LF。
+- 从干净检出重新 `npm run build && npm run release` 打包替换附件；发布包内 `start.bat` 为 CRLF（与 Windows CI 实测版本一致）。

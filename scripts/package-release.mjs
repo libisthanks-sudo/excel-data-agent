@@ -39,7 +39,15 @@ for (const file of ['start.command', 'start.bat', '启动说明.txt', 'THIRD_PAR
     console.error(`缺少发布包文件：${file}`);
     process.exit(1);
   }
-  fs.copyFileSync(src, path.join(releaseDir, file));
+  const dest = path.join(releaseDir, file);
+  if (/\.(bat|cmd)$/i.test(file)) {
+    // BIGDATA-8：Windows 批处理确定性规范化为 CRLF，不依赖工作区是否已应用 .gitattributes
+    // （干净检出/不同平台/直接打包 LF 源码时产物完全一致）。
+    const text = fs.readFileSync(src, 'utf8').replace(/\r\n|\r|\n/g, '\r\n');
+    fs.writeFileSync(dest, text, 'utf8');
+  } else {
+    fs.copyFileSync(src, dest);
+  }
 }
 if (process.platform !== 'win32') fs.chmodSync(path.join(releaseDir, 'start.command'), 0o755);
 

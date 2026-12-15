@@ -137,6 +137,24 @@ describe('T9 发布包（npm run release）与离线运行', () => {
     expect(assets.some((f) => /\.map$/.test(f))).toBe(false); // 不泄露 source map
   });
 
+  it('BIGDATA-8 发布包内 start.bat 确定性规范化为 CRLF（含 CRLF、无裸 LF、无孤立 CR）', () => {
+    const batPath = path.join(releaseDir, 'start.bat');
+    const buf = fs.readFileSync(batPath);
+    const text = buf.toString('utf8');
+    expect(text).toContain('\r\n');
+    expect(text).not.toMatch(/(?<!\r)\n/); // 无裸 LF
+    expect(text).not.toMatch(/\r(?!\n)/); // 无孤立 CR
+    expect(buf.length).toBeGreaterThan(text.length / 2);
+    expect(text).toContain('chcp 65001');
+    expect(text).toContain('npm ci ^&^& npm run build');
+    // 与源文件仅允许换行符差异（无论源为 LF 还是 CRLF，产物一致）
+    const srcText = fs.readFileSync(path.join(repoRoot, 'start.bat'), 'utf8');
+    expect(text).toBe(srcText.replace(/\r\n|\r|\n/g, '\r\n'));
+    // 其余脚本不强制 CRLF（start.command 为 LF）
+    const command = fs.readFileSync(path.join(releaseDir, 'start.command'), 'utf8');
+    expect(command).not.toContain('\r\n');
+  });
+
   it('BIGDATA-5 生产构建校验：无 react.development/jsxDEV/绝对源码路径/source map（即使 NODE_ENV=test）', () => {
     const problems = validateProductionDist(path.join(repoRoot, 'dist'));
     expect(problems).toEqual([]);
