@@ -15,8 +15,8 @@ type SpawnedChild = Pick<ChildProcess, 'kill' | 'once' | 'exitCode'> & {
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const tmpDirs: string[] = [];
 
-const { startServer, parseLaunchArgs } = await import('../../server/launch.mjs');
-const { CONTENT_SECURITY_POLICY, createStaticServer } = await import('../../server/serve.mjs');
+import { startServer, parseLaunchArgs } from '../../server/launch.mjs';
+import { CONTENT_SECURITY_POLICY, createStaticServer } from '../../server/serve.mjs';
 
 /**
  * 创建临时根目录 <tests/.tmp-launcher-*>，其中 dist/ 为静态服务器根目录；

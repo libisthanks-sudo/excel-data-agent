@@ -182,3 +182,9 @@ flowchart LR
 | **BIGDATA-5（P2）** | `vite.config.ts` 在 `build` 命令强制 `NODE_ENV=production` 并 `define` 注入生产环境（避免 Vitest `NODE_ENV=test` 继承导致 React 开发构建）；新增 `scripts/release-checks.mjs` 生产构建校验（禁止 `react.development`/`jsxDEV`/绝对源码路径/`.map`/内联脚本/外链），`package-release.mjs` 不通过即拒绝打包；`release.test.ts` 以 `NODE_ENV=test` 显式回归并断言生产特征；重新 `npm run build && npm run release` 产出生产构建发布包（主 chunk 约 220.8 KB，0 处开发标记/绝对路径），更新附件并记录 SHA-256 | `vite.config.ts`、`scripts/release-checks.mjs`、`scripts/package-release.mjs`、`tests/launcher/release.test.ts`、`README.md` |
 | **BIGDATA-6（P2）** | `start.command` 用例加 `describe.skipIf(process.platform === 'win32')` 平台保护；`release.test.ts` Windows 通过 `cmd.exe /d /s /c npm run ...`（跨平台 npm，规避 `npm.cmd` 直接 execFile 失败）；新增 Windows-only `start.bat` 实测用例（`cmd.exe` 运行：缺 Node、18.x 桩、缺 dist、正常启动 `--no-open --port 0` 并验证 HTTP 200），CI `windows-scripts` job 执行 `npm test` 覆盖这些用例并保留静态检查 | `tests/launcher/launcher.test.ts`、`tests/launcher/release.test.ts`、`.github/workflows/ci.yml`、`README.md` |
 | **BIGDATA-7（P3）** | `makeDist` 改为 `<tests/.tmp-launcher-*>/dist/` 结构，越界 `secret.txt` 写入临时根目录同级并由 `afterEach` 随根目录清理；`git rm tests/secret.txt` 移除已提交残留 | `tests/launcher/launcher.test.ts`、删除 `tests/secret.txt` |
+
+### CI 绿灯修复（GitHub Actions run 49507085418 之后）
+
+- **Linux job**：`ubuntu-latest` 已指向 ubuntu26.04，Playwright 1.55.1 不支持 `chromium on ubuntu26.04-x64`；`.github/workflows/ci.yml` 将 `verify-and-test` 固定为 `ubuntu-24.04`（Playwright 1.55.1 受支持版本），其余步骤（verify:deps/typecheck/lint/test/build/playwright/e2e/audit）不变。
+- **Windows job**：`tests/launcher/launcher.test.ts` 原使用顶层 `await import('../../server/launch.mjs')`，在 Windows 的 Vitest 3 加载路径下报 `SyntaxError: Invalid or unexpected token`（18:42）；改为静态 `import`（配合 `server/launch.d.mts`、`server/serve.d.mts` 类型声明），消除顶层 await 平台差异，Windows-only `start.bat` 实测用例得以执行。
+- 同步完善 `scripts/release-checks.mjs` 对 Windows 构建机路径（`<drive>:/Users|home|a/`）的检测。

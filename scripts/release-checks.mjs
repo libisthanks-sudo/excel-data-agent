@@ -50,7 +50,7 @@ export function validateProductionDist(distDir) {
       if (/(?:\/Users\/|\/home\/|\/private\/var\/|\/private\/tmp\/)[^\s"'`)]+/.test(text)) {
         problems.push(`absolute source/build path found in ${rel}`);
       }
-      if (/(?:file:\/\/\/)?[A-Za-z]:[\\/]Users[\\/]/.test(text) || /file:\/\/\/(?:Users|home|private)\//.test(text)) {
+      if (/(?:file:\/\/\/)?[A-Za-z]:[\\/](?:Users|home|a)[\\/]/.test(text) || /file:\/\/\/(?:Users|home|private)\//.test(text)) {
         problems.push(`absolute windows/file path found in ${rel}`);
       }
     }
