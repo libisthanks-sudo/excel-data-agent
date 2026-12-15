@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { validateProductionDist } from './release-checks.mjs';
 
 /**
  * 组装预构建发布包 release/excel-data-agent/（ADR-006）：
@@ -14,6 +15,14 @@ const releaseDir = path.join(repoRoot, 'release', 'excel-data-agent');
 
 if (!fs.existsSync(path.join(distDir, 'index.html'))) {
   console.error('未找到 dist/index.html，请先运行 npm run build');
+  process.exit(1);
+}
+// BIGDATA-5：发布包只允许来自 React 生产构建（无 react.development/jsxDEV、无绝对路径、无 source map）
+const distProblems = validateProductionDist(distDir);
+if (distProblems.length > 0) {
+  console.error('dist/ 未通过生产构建校验，拒绝生成发布包：');
+  for (const p of distProblems) console.error(`  - ${p}`);
+  console.error('请使用 npm run build（生产模式）重新构建后再执行 npm run release。');
   process.exit(1);
 }
 
@@ -32,7 +41,7 @@ for (const file of ['start.command', 'start.bat', '启动说明.txt', 'THIRD_PAR
   }
   fs.copyFileSync(src, path.join(releaseDir, file));
 }
-fs.chmodSync(path.join(releaseDir, 'start.command'), 0o755);
+if (process.platform !== 'win32') fs.chmodSync(path.join(releaseDir, 'start.command'), 0o755);
 
 // 发布包不包含 node_modules/源码/测试/设计文档
 const forbidden = ['node_modules', 'src', 'tests', 'scripts', 'design', 'package.json', 'package-lock.json'];

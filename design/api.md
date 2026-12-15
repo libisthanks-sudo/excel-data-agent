@@ -135,9 +135,9 @@ type WorkerEvent =
 | `UNSUPPORTED_FILE_TYPE` | 扩展名非 `.xlsx`/`.xls`（主线程），或魔数非 ZIP/OLE（Worker） | 请上传未加密的 .xlsx 或 .xls 文件，大小不超过 20 MB。 | 否（需重新选择） | 否 |
 | `FILE_TOO_LARGE` | `file.size > 20 × 1024 × 1024`（主线程，AC9） | 文件超过 20 MB 上限，请拆分文件后重新上传。 | 否 | 否 |
 | `ENCRYPTED_FILE` | 检测为加密工作簿（AC7） | 该文件已加密，无法解析。请上传未加密的 .xlsx 或 .xls 文件，大小不超过 20 MB。 | 否 | 否 |
-| `CORRUPT_FILE` | `file.size === 0`（主线程）；空/损坏结构、护栏元数据解析失败、SheetJS 解析抛错且非加密（AC7） | 文件内容为空、损坏或不是有效的 Excel 文件。请检查文件后重新上传未加密的 .xlsx 或 .xls 文件。 | 否 | 否 |
+| `CORRUPT_FILE` | `file.size === 0`（主线程）；空/损坏结构、护栏元数据解析失败、**护栏流式解压底层异常（fflate invalid distance / invalid length/literal / unexpected EOF / invalid block type 等，BIGDATA-4 由 `guardWorkbook` 顶层统一包装）**、SheetJS 解析抛错且非加密（AC7） | 文件内容为空、损坏或不是有效的 Excel 文件。请检查文件后重新上传未加密的 .xlsx 或 .xls 文件。 | 否 | 否 |
 | `EMPTY_WORKBOOK` | 工作簿无任何 Sheet（AC8；有 Sheet 但无数据按 `no_data` 结果页展示） | 工作簿中没有任何数据。请上传包含数据行的 Excel 文件。 | 否 | 否 |
-| `FILE_TOO_COMPLEX` | **解析前护栏**：解压后体积 >200 MB 或估算单元格数 >6,000,000（A9 初值，T7 校准）；解析后兜底计数超限（正常不触发） | 文件内容过大或结构过于复杂，无法在本机完成解析。请拆分文件后重新上传。 | 否 | 否 |
+| `FILE_TOO_COMPLEX` | **解析前护栏**：解压后体积 >200 MB、估算单元格数 >6,000,000 或 **稀疏远列包围盒 `maxCol × maxRow > 6,000,000`（BIGDATA-3）**；解析后兜底计数超限（正常不触发） | 文件内容过大或结构过于复杂，无法在本机完成解析。请拆分文件后重新上传。 | 否 | 否 |
 | `TIMEOUT` | 主线程 90 s 硬超时（AC10/AC14） | 处理超时（超过 90 秒），已停止处理。请重试，或将文件拆分为更小的文件后重新上传。 | 是（复用 File） | 是 |
 | `WORKER_FAILED` | Worker 崩溃/消息通道异常 | 处理过程中发生意外错误，请重试。 | 是 | 是 |
 | `INTERNAL_ERROR` | 管线内未预期异常 | 处理过程中发生错误，请重试；如仍失败请重新开始并上传文件。 | 是 | 是 |

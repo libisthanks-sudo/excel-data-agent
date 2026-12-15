@@ -162,7 +162,8 @@ interface SerializedError {
    - `PK\x03\x04` → ZIP（xlsx）；`D0 CF 11 E0 A1 B1 1A E1` → OLE CFB（xls，或加密 xlsx 容器）；其他 → `UNSUPPORTED_FILE_TYPE` / `CORRUPT_FILE`；
    - OLE 目录检测到 `EncryptedPackage` / `EncryptionInfo` 等加密标记（或 SheetJS 已知加密错误签名）→ `ENCRYPTED_FILE`。
 3. **解析前护栏（必须在调用 `XLSX.read` 之前完成）**：
-   - **xlsx**：自研 ZIP 中央目录解析器（校验 EOCD/条目签名/边界，ZIP64 视为 `FILE_TOO_COMPLEX`/`CORRUPT_FILE`，加密标志位 → `ENCRYPTED_FILE`）汇总声明未压缩大小 upfront 超限即拒绝；随后**逐条目流式解压**（`fflate` `Inflate`，不保留完整内容），累计**实际解压字节数**并在超过 `MAX_DECOMPRESSED_BYTES` 时立即中止（不只信任中央目录声明值）。对 `xl/worksheets/sheet*.xml` 读取开头 `<dimension ref="...">` 估算单元格数，并与该条目中央目录声明的未压缩大小**交叉校验**（XML 体积不足以容纳声明单元格 → 视为夸大；XML 远大于 dimension 可容纳 → 视为低估）；缺失或不可靠时流式计数 `<c` 起始标签（不误计 `<cols>`/`<col>`）并在达到上限后立即中止。`estimatedCells > MAX_ESTIMATED_CELLS`（A9 初值 6,000,000）→ `FILE_TOO_COMPLEX`。流式检查只保留小块缓冲，不把整份 XML 驻留内存。
+   - **xlsx**：自研 ZIP 中央目录解析器（校验 EOCD/条目签名/边界，ZIP64 视为 `FILE_TOO_COMPLEX`/`CORRUPT_FILE`，加密标志位 → `ENCRYPTED_FILE`）汇总声明未压缩大小 upfront 超限即拒绝；随后**逐条目流式解压**（`fflate` `Inflate`，不保留完整内容），累计**实际解压字节数**并在超过 `MAX_DECOMPRESSED_BYTES` 时立即中止（不只信任中央目录声明值）。对 `xl/worksheets/sheet*.xml` 读取开头 `<dimension ref="...">` 估算单元格数并做**包围盒约束（BIGDATA-3）**：dimension 声明的 `(maxCol × maxRow) > MAX_BOUNDING_CELLS`（默认 6,000,000，与 `MAX_ESTIMATED_CELLS` 同值）**不论 XML 体积大小**立即抛 `FILE_TOO_COMPLEX`；同时始终流式解析每个 `<c ... r="A1">` 标签坐标，统计**实际包围盒** `(maxCol × maxRow)`，超限同样立即中止（覆盖无 `<dimension>`、dimension 低估或伪造的情形，稀疏远列如 A+XFD 小文件无法绕过）。`<dimension>` 与中央目录未压缩大小仍做交叉校验（XML 体积不足以容纳声明单元格 → 视为夸大；XML 远大于 dimension 可容纳 → 视为低估），不可靠时 `estimatedCells` 回退为实际 `<c>` 计数。`estimatedCells > MAX_ESTIMATED_CELLS` 或 `boundingCells > MAX_BOUNDING_CELLS` → `FILE_TOO_COMPLEX`。流式检查只保留小块缓冲，不把整份 XML 驻留内存。
+   - **底层解压异常映射（BIGDATA-4）**：`guardWorkbook` 对非 `AppError` 异常（fflate 的 `invalid distance` / `invalid length/literal` / `unexpected EOF` / `invalid block type` 等）统一包装为 `new AppError('CORRUPT_FILE', detail)`，`AppError` 已有分类（`FILE_TOO_COMPLEX` 等）保持原样；`CORRUPT_FILE` 不可重试且不保留 File。
    - **xls（P2-7 简化）**：解析 OLE CFB 头与目录（校验 sector/FAT/DIFAT 与目录链完整性），检测 `EncryptedPackage`/`EncryptionInfo` 加密标记 → `ENCRYPTED_FILE`；定位 `Workbook`/`Book` 流并校验流大小 ≤ 文件大小与解压上限（`.xls` 未压缩且 ≤20 MB，不存在解压炸弹；不做 BIFF 记录扫描，单元格数依赖解析后兜底断言）；OLE 结构损坏 → `CORRUPT_FILE`。
    - 阈值初值与校准：A9 定义为集中常量，T7 使用真实行列规模的 18–20 MB 夹具实测峰值内存后校准并回填 nfr.md §2.5 与 `report.json`；准则：合法 20 MB 销售表不被误杀，超限/畸形文件在 `XLSX.read` 前被拦截、不触发 OOM。
 4. **工作簿读取**：护栏通过后，使用 SheetJS（`xlsx` ≥0.20.2，来源为仓库 `vendor/`，见 ADR-002）以 `{ type: 'array', dense: true, cellDates: false, cellNF: true, cellText: false, raw: true }` 读取；只读取单元格**缓存值**，不计算公式、不执行宏、不读取外部链接。工作簿 0 个 Sheet → `EMPTY_WORKBOOK`。
@@ -196,6 +197,7 @@ interface SerializedError {
      - **无列名且整列无数据**（位于扫描范围内，例如列 B 与列 D 之间的空列）：不纳入列数，计入 `skippedUnnamedEmptyCols`；概览显示「已跳过 N 列无列名空列」（AC16）。
      - **无列名但有数据**：纳入 `columns`（计入列数），列名使用占位名 `列{excelLetter}`（如 `列D`），并产生 `PLACEHOLDER_COLUMN` 概览提示（PRD 未覆盖，A3）。
    - 列数为纳入 `columns` 的数量（含命名空列与占位列）；扫描范围内无列名空列不计入列数、单独计数展示。
+   - **内存分配约束（BIGDATA-3）**：`extractSheet` 先扫描收集数据区实际出现非空单元格的列与表头有列名的列，仅对实际数据列按行分配紧凑列存储；命名空列使用零长度列存储；连续空列（如 A 与 XFD 之间的 16,382 列）只按数量计入 `skippedUnnamedEmptyCols`，不逐列分配 `O(dataRowCount)` 缓冲。解析前护栏的包围盒上限同时保证 `(maxCol × maxRow)` 有界。
 3. **每列统计基础（仅 `dataRowCount > 0`，即 has_data）**：
    - `nonEmptyCount` = 该列在 `dataRowCount` 行中非空单元格数；
    - `missingCount = dataRowCount - nonEmptyCount`；`missingRate = { numerator: missingCount, denominator: dataRowCount }`（不出现除零）；展示时由 `formatRatioPercent` 计算；

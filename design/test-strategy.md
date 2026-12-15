@@ -7,7 +7,7 @@
 | 单元测试 | Vitest（Node 环境） | 解析前护栏、魔数/加密、单元格分类、类型推断阈值、统计、M/D 选择、洞察全部规则、显示名消歧、`Ratio`/格式化、错误映射、空行/空列/表头条件/合并表头、静态隐私门禁 | 每次提交 / CI |
 | 组件与状态机测试 | Vitest + Testing Library + jsdom | reducer 状态迁移、控制器超时/重试/重置、页面组件渲染（概览/洞察/错误/确认框/阶段/等待提示） | 每次提交 / CI |
 | 端到端测试 | Playwright（Chromium，生产构建 + `server/launch.mjs --no-open` 或 `serve.mjs`） | AC1–AC20 用户流程、文件上传与错误、离线隐私、刷新清空、CSP、超时与失败注入 | 每次 PR / CI |
-| 启动/发布包测试 | Node 测试（`tests/launcher`）+ shell/bat 实测 | 发布包离线运行、缺 Node/低版本提示、端口顺延、自动打开、`--no-open` 固定地址模式、`start.bat` 逻辑 | PR / CI（macOS 实测；Windows job/人工） |
+| 启动/发布包测试 | Node 测试（`tests/launcher`）+ shell/bat 实测 | 发布包离线运行、缺 Node/低版本提示、端口顺延、自动打开、`--no-open` 固定地址模式、`start.command`（POSIX 实测，Windows 跳过）、`start.bat`（Windows `cmd.exe` 实测：缺 Node/18.x 桩/缺 dist/正常启动参数转发；POSIX 跳过）、生产构建校验 | PR / CI（macOS 实测 POSIX；`windows-latest` job 执行 Windows 实测用例） |
 | 性能与内存基准 | Playwright + CDP + `scripts/perf-bench.mjs`、`scripts/cpu-bench.mjs`、`scripts/bench-numeric.mjs` | 真实行列规模 5/18/20 MB 样例、长文本形态、端到端耗时、阶段耗时、峰值内存、无崩溃、big.js 1M 微基准 | 参考环境（发布前 + T7 验收） |
 | 隐私专项 | 静态门禁（ESLint + 源码扫描）+ Playwright + 构建产物扫描 | 网络白名单、存储 API 零调用（含 Worker 静态门禁）、离线模式、Worker 响应 CSP、CSP 违规 | 每次 PR / CI |
 
@@ -43,7 +43,7 @@
 | `ac20-numeric-only.xlsx` | 仅含「销售额」「成本」两列 | AC20 |
 | `dup-columns.xlsx` | 同 Sheet 两列同名「销售额」（如 C 列与 F 列，均可加总/不同数值），验证展示名 `销售额（C列）` / `销售额（F列）` 与洞察消歧 | 重复列名可复核（P2-4） |
 | `totalm-negative.xlsx` | totalM < 0 的销售/退货列，验证占比 `—` 不带 `%` | A7/P2-2 |
-| 护栏夹具（测试运行时生成/内存构造） | ZIP 中央目录解压总和超限（高压缩比 XML）、`<dimension>` 缺失且 `<c` 计数超阈值（不误计 `<cols>`）、`<dimension>` 交叉校验（夸大/低估回退 `<c` 计数）、实际流式解压字节上限、xls 加密 OLE 标记/损坏 OLE/流大小校验（P2-7 简化不做 BIFF 扫描）、损坏 ZIP；断言超限时 `XLSX.read` 未被调用 | 解析前护栏（P1-2/P2-5/P2-7） |
+| 护栏夹具（测试运行时生成/内存构造） | ZIP 中央目录解压总和超限（高压缩比 XML）、`<dimension>` 缺失且 `<c` 计数超阈值（不误计 `<cols>`）、`<dimension>` 交叉校验（夸大/低估回退 `<c` 计数）、实际流式解压字节上限、**稀疏远列包围盒（A+XFD 6000 行：dimension 声明/缺失/低估三种变体，`maxCol×maxRow` 超 6M 在 `XLSX.read` 前返回 `FILE_TOO_COMPLEX`）**、**损坏 deflate 数据（`ac7-corrupt-deflate.xlsx` 映射 `CORRUPT_FILE` 不可重试）**、xls 加密 OLE 标记/损坏 OLE/流大小校验（P2-7 简化不做 BIFF 扫描）、损坏 ZIP；断言超限时 `XLSX.read` 未被调用 | 解析前护栏（P1-2/P2-5/P2-7/BIGDATA-3/BIGDATA-4） |
 | 其他规则边界（内存构造） | 80% 类型阈值（4/5、8/10、3/5 对照）、日期列/日期字符串/时区边界、`01/02/2024` 视为文本、`0 字节`、`totalM<0`、并列、空表头有数据占位列、表头行 1–10、`.xls` 样本、跨行合并表头、单列缺失 >30% 警示、命名空列不触发缺失率/洞察 | 单测/组件 |
 
 ## 3. 单元测试清单（Vitest）
@@ -60,6 +60,8 @@
 - 表头异常三条件：条件 1（单格）、条件 2（数值占比 ≥50%，恰好 50% 命中）、条件 3（行 1 非空数 ≤ 行 2 的 50%，恰好 50% 命中）；改为第 2 行后不再命中；表头行 1–10 生效。
 - 合并表头检测：跨行 merged range 触发 `MERGED_HEADER_UNSUPPORTED`；单行合并（横向）不触发。
 - 重复列名：`assignDisplayNames` 唯一名保持原样、重复名全部追加 `（{列字母}列）` 且互不重复；占位列不加后缀。
+- 稀疏远列（BIGDATA-3）：A1:XFD5 小规模稀疏可通过护栏，`extractSheet` 仅对实际列分配存储、`skippedUnnamedEmptyCols=16382`；A1:XFD6001 在 `XLSX.read` 前 `FILE_TOO_COMPLEX`。
+- 底层解压异常（BIGDATA-4）：破坏 deflate 压缩数据（`ac7-corrupt-deflate.xlsx` 与随机位翻转变体）抛 `AppError('CORRUPT_FILE')`，`XLSX.read` 零调用、不可重试、UI 无重试按钮。
 - 多 Sheet 顺序与独立；`.xls` 样本可解析；公式缓存值读取、无缓存值视为空。
 
 ### 3.2 统计、选择、格式化（`analyze/`、`format/`）
@@ -130,7 +132,7 @@
 5. `addInitScript` 对页面上下文 `localStorage.setItem`、`sessionStorage.setItem`、`indexedDB.open`、`document.cookie` setter、`caches.open`、`navigator.sendBeacon`、`fetch`、`XMLHttpRequest.prototype.open`、`WebSocket` 打点，断言应用代码路径零调用（`addInitScript` 不注入 dedicated Worker，Worker 侧由静态门禁 + 构建产物扫描 + `context.route` 兜底）；
 6. **离线步骤（P2-2 方案①：页面加载预加载 Worker chunk）**：先加载页面与静态资源（等待 Worker chunk `excel.worker-*.js` 响应完成，断言其响应头 CSP 含 `connect-src 'none'` 与 `worker-src 'self'`）→ 再 `context.setOffline(true)` → 上传 AC1 文件完成解析/概览/洞察，断言成功（AC12）；Worker 发起的任何外部请求会被 `context.route` 与 CSP 双重拦截；
 7. 刷新/关闭重新打开为空白初始页（AC15）；
-8. 构建产物扫描：`dist/**/*.{html,js,css}` 无外部 `http(s)://` 资源引用；静态服务器仅响应 GET/HEAD（POST 返回 405）；`verify-deps.mjs` 通过。
+8. 构建产物扫描：`dist/**/*.{html,js,css}` 无外部 `http(s)://` 资源引用；`scripts/release-checks.mjs` + `release.test.ts` 断言生产构建特征（无 `react.development`/`jsxDEV`/构建机绝对路径/`.map`，且在 `NODE_ENV=test` 下构建仍为生产构建，BIGDATA-5）；静态服务器仅响应 GET/HEAD（POST 返回 405）；`verify-deps.mjs` 通过。
 
 ### 5.4 性能与内存测试（`npm run test:perf`；参考环境，PM Q3）
 - **前置门禁**（T7 前）：

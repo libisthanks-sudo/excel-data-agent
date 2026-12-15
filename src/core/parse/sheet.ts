@@ -48,13 +48,6 @@ export function getDenseRows(ws: any): DenseRow[] {
   return rows;
 }
 
-function getCell(rows: DenseRow[], rowIdx: number, colIdx: number): unknown {
-  if (rowIdx < 0 || rowIdx >= rows.length) return undefined;
-  const row = rows[rowIdx];
-  if (!row) return undefined;
-  return row[colIdx];
-}
-
 function rowNonEmptyCount(rows: DenseRow[], rowIdx: number): number {
   if (rowIdx < 0 || rowIdx >= rows.length) return 0;
   const row = rows[rowIdx];
@@ -74,16 +67,6 @@ function rowHasData(rows: DenseRow[], rowIdx: number): boolean {
     if (isNonEmptyCell(row[c])) return true;
   }
   return false;
-}
-
-function rowMaxNonEmptyCol(rows: DenseRow[], rowIdx: number): number {
-  if (rowIdx < 0 || rowIdx >= rows.length) return -1;
-  const row = rows[rowIdx];
-  if (!row) return -1;
-  for (let c = row.length - 1; c >= 0; c -= 1) {
-    if (isNonEmptyCell(row[c])) return c;
-  }
-  return -1;
 }
 
 function emptySheet(meta: SheetMeta): RawSheet {
@@ -127,84 +110,102 @@ export function extractSheet(ws: any, meta: SheetMeta): RawSheet {
     return emptySheet(meta);
   }
 
-  // 扫描范围：表头行或数据区存在非空单元格的最右列（0-based）
-  let maxCol = rowMaxNonEmptyCol(rows, headerIdx);
+  // 表头行非空单元格列名（只记录实际出现的列）
+  const headerTextMap = new Map<number, string>();
+  const headerRow = rows[headerIdx];
+  if (headerRow) {
+    for (let c = 0; c < headerRow.length; c += 1) {
+      if (!isNonEmptyCell(headerRow[c])) continue;
+      const text = cellDisplayText(headerRow[c]);
+      if (text !== '') headerTextMap.set(c, text);
+    }
+  }
+
+  // BIGDATA-3：先收集数据区实际出现非空单元格的列，只对实际列分配列存储（不按 0..maxCol 全列预分配）。
+  // 允许的包围盒（maxCol×maxRow≤6,000,000）由解析前护栏保证，这里额外避免为连续空列分配 O(rows) 缓冲。
+  const dataCols = new Set<number>();
+  let maxCol = -1;
+  for (const c of headerTextMap.keys()) if (c > maxCol) maxCol = c;
+  let actualCellCount = 0;
+  if (headerIdx >= 0) actualCellCount += rowNonEmptyCount(rows, headerIdx);
   for (const r of dataRowIndices) {
-    const mc = rowMaxNonEmptyCol(rows, r);
-    if (mc > maxCol) maxCol = mc;
+    const row = rows[r];
+    if (!row) continue;
+    for (let c = 0; c < row.length; c += 1) {
+      if (isNonEmptyCell(row[c])) {
+        actualCellCount += 1;
+        dataCols.add(c);
+        if (c > maxCol) maxCol = c;
+      }
+    }
   }
   if (maxCol < 0) return emptySheet(meta);
 
   const dataRowCount = dataRowIndices.length;
-  const headerTexts: string[] = [];
-  const headerIsPlaceholder: boolean[] = [];
-  for (let c = 0; c <= maxCol; c += 1) {
-    const headerText = cellDisplayText(getCell(rows, headerIdx, c));
-    headerTexts.push(headerText);
-    headerIsPlaceholder.push(false);
-  }
+  // 纳入列 = 有列名的列 ∪ 有数据的列（按原始列顺序排序）
+  const includedCols = [...new Set<number>([...headerTextMap.keys(), ...dataCols])].sort((a, b) => a - b);
 
-  interface TempCol {
+  interface MutableCol {
     kinds: Uint8Array;
     nums: Float64Array;
     texts: (string | null)[];
     hasData: boolean;
   }
-  const tempCols: TempCol[] = [];
-  for (let c = 0; c <= maxCol; c += 1) {
-    tempCols.push({
-      kinds: new Uint8Array(dataRowCount),
-      nums: new Float64Array(dataRowCount),
-      texts: new Array<string | null>(dataRowCount).fill(null),
-      hasData: false,
-    });
+  const mutableByCol = new Map<number, MutableCol>();
+  for (const c of includedCols) {
+    if (dataCols.has(c)) {
+      mutableByCol.set(c, {
+        kinds: new Uint8Array(dataRowCount),
+        nums: new Float64Array(dataRowCount),
+        texts: new Array<string | null>(dataRowCount).fill(null),
+        hasData: true,
+      });
+    }
   }
 
-  let actualCellCount = 0;
-  // 表头行非空计数
-  if (headerIdx >= 0) actualCellCount += rowNonEmptyCount(rows, headerIdx);
-
+  // 单次遍历数据区填充实际列存储
   for (let i = 0; i < dataRowCount; i += 1) {
     const r = dataRowIndices[i];
-    const row = rows[r] ?? [];
-    for (let c = 0; c <= maxCol; c += 1) {
+    const row = rows[r];
+    if (!row) continue;
+    for (let c = 0; c < row.length; c += 1) {
       const cell = row[c];
       if (!isNonEmptyCell(cell)) continue;
-      actualCellCount += 1;
+      const target = mutableByCol.get(c);
+      if (!target) continue;
       const classified = classifyCell(cell);
       if (classified.kind === 'empty') continue;
-      const tmp = tempCols[c];
-      tmp.hasData = true;
-      tmp.kinds[i] = kindToCode(classified);
+      target.kinds[i] = kindToCode(classified);
       if (classified.kind === 'numeric') {
         if (classified.numberValue !== undefined) {
-          tmp.nums[i] = classified.numberValue;
+          target.nums[i] = classified.numberValue;
         } else {
-          tmp.texts[i] = classified.value;
+          target.texts[i] = classified.value;
         }
       } else if (classified.kind === 'text') {
-        tmp.texts[i] = classified.value;
+        target.texts[i] = classified.value;
       } else if (classified.kind === 'date') {
-        tmp.texts[i] = classified.value;
+        target.texts[i] = classified.value;
       }
     }
   }
 
   const columns: RawColumn[] = [];
   const warnings: Warning[] = [];
-  let skippedUnnamedEmptyCols = 0;
-  for (let c = 0; c <= maxCol; c += 1) {
-    const headerText = headerTexts[c];
-    const tmp = tempCols[c];
+  for (const c of includedCols) {
+    const headerText = headerTextMap.get(c) ?? '';
     const letter = excelColumnLetter(c);
+    const mutable = mutableByCol.get(c);
+    const cells: ColumnCells = mutable
+      ? { kinds: mutable.kinds, nums: mutable.nums, texts: mutable.texts }
+      : { kinds: new Uint8Array(0), nums: new Float64Array(0), texts: [] };
     if (headerText !== '') {
       const index = columns.length;
-      const cells: ColumnCells = { kinds: tmp.kinds, nums: tmp.nums, texts: tmp.texts };
       columns.push({ index, excelLetter: letter, name: headerText, isPlaceholder: false, cells });
-    } else if (tmp.hasData) {
+    } else {
+      // 无列名但有数据 → 占位列
       const index = columns.length;
       const placeholderName = `列${letter}`;
-      const cells: ColumnCells = { kinds: tmp.kinds, nums: tmp.nums, texts: tmp.texts };
       columns.push({ index, excelLetter: letter, name: placeholderName, isPlaceholder: true, cells });
       warnings.push({
         code: 'PLACEHOLDER_COLUMN',
@@ -212,17 +213,20 @@ export function extractSheet(ws: any, meta: SheetMeta): RawSheet {
         message: WARNING_TEXT.PLACEHOLDER_COLUMN(letter, placeholderName),
         meta: { columnIndex: index, excelLetter: letter, name: placeholderName },
       });
-    } else {
-      skippedUnnamedEmptyCols += 1;
     }
   }
+
+  // 扫描范围内无列名且无数据的空列数量（0..maxCol 中未纳入的列，按数量计算，不逐列分配）
+  const skippedUnnamedEmptyCols = Math.max(0, maxCol + 1 - columns.length);
 
   // 表头异常三条件（对当前生效表头行 h 与 h+1 判断）
   const nonEmptyH = rowNonEmptyCount(rows, headerIdx);
   const nonEmptyNext = rowNonEmptyCount(rows, headerIdx + 1);
   let numericH = 0;
-  for (let c = 0; c <= maxCol; c += 1) {
-    if (classifyCell(getCell(rows, headerIdx, c)).kind === 'numeric') numericH += 1;
+  if (headerRow) {
+    for (let c = 0; c < headerRow.length; c += 1) {
+      if (classifyCell(headerRow[c]).kind === 'numeric') numericH += 1;
+    }
   }
   const conditions: string[] = [];
   if (nonEmptyH === 1) conditions.push('1');

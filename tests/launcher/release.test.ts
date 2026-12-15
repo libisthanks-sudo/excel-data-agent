@@ -5,6 +5,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { validateProductionDist } from '../../scripts/release-checks.mjs';
 
 type SpawnedChild = Pick<ChildProcess, 'kill' | 'once' | 'exitCode'> & {
   stdout: NodeJS.ReadableStream;
@@ -48,9 +49,32 @@ function waitForUrl(child: SpawnedChild, re: RegExp, timeoutMs = 15000): Promise
   });
 }
 
+/**
+ * 运行 npm 脚本（跨平台：Windows 通过 cmd.exe 调用 npm，避免直接 execFile npm.cmd 失败）。
+ * BIGDATA-5：显式传入 NODE_ENV=test 模拟 Vitest 继承环境，验证 vite build 仍产出 React 生产构建。
+ */
+function runNpmScript(script: string, env: NodeJS.ProcessEnv): void {
+  if (process.platform === 'win32') {
+    execFileSync(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', `npm run ${script}`], {
+      cwd: repoRoot,
+      env,
+      stdio: 'pipe',
+      timeout: 120000,
+    });
+  } else {
+    execFileSync('npm', ['run', script], {
+      cwd: repoRoot,
+      env,
+      stdio: 'pipe',
+      timeout: 120000,
+    });
+  }
+}
+
 beforeAll(() => {
-  execFileSync('npm', ['run', 'build'], { cwd: repoRoot, stdio: 'pipe', timeout: 120000 });
-  execFileSync('npm', ['run', 'release'], { cwd: repoRoot, stdio: 'pipe', timeout: 120000 });
+  const env = { ...process.env, NODE_ENV: 'test' };
+  runNpmScript('build', env);
+  runNpmScript('release', env);
 }, 180000);
 
 afterEach(() => {
@@ -82,13 +106,43 @@ describe('T9 发布包（npm run release）与离线运行', () => {
     expect(assets.some((f) => /\.map$/.test(f))).toBe(false); // 不泄露 source map
   });
 
+  it('BIGDATA-5 生产构建校验：无 react.development/jsxDEV/绝对源码路径/source map（即使 NODE_ENV=test）', () => {
+    const problems = validateProductionDist(path.join(repoRoot, 'dist'));
+    expect(problems).toEqual([]);
+    const releaseDist = path.join(releaseDir, 'dist');
+    expect(validateProductionDist(releaseDist)).toEqual([]);
+    const assets = fs.readdirSync(path.join(releaseDist, 'assets'));
+    const mainAsset = assets.find((f) => /^index-.*\.js$/.test(f))!;
+    const mainText = fs.readFileSync(path.join(releaseDist, 'assets', mainAsset), 'utf8');
+    expect(mainText).not.toContain('react.development');
+    expect(mainText).not.toContain('jsxDEV');
+    expect(mainText).not.toMatch(/\/Users\/|\/home\//);
+    expect(mainText).not.toContain('file:///Users/');
+    expect(mainAsset.length).toBeGreaterThan(0);
+    // dev 构建特征会被校验器拒绝
+    const fakeDir = fs.mkdtempSync(path.join(repoRoot, 'tests', '.tmp-release-'));
+    tmpDirs.push(fakeDir);
+    fs.mkdirSync(path.join(fakeDir, 'assets'), { recursive: true });
+    fs.writeFileSync(path.join(fakeDir, 'index.html'), '<!doctype html><script>inline()</script>');
+    fs.writeFileSync(
+      path.join(fakeDir, 'assets', 'index-dev.js'),
+      '// react.development.js jsxDEV("/Users/agent/repo/src/App.tsx")',
+    );
+    fs.writeFileSync(path.join(fakeDir, 'assets', 'index-dev.js.map'), '{}');
+    const bad = validateProductionDist(fakeDir);
+    expect(bad.some((p) => p.includes('React development'))).toBe(true);
+    expect(bad.some((p) => p.includes('absolute source'))).toBe(true);
+    expect(bad.some((p) => p.includes('source map'))).toBe(true);
+    expect(bad.some((p) => p.includes('inline script'))).toBe(true);
+  });
+
   it('干净临时目录（无 node_modules）离线运行发布包：页面与 Worker chunk 可加载且带 CSP', async () => {
     const tmp = fs.mkdtempSync(path.join(repoRoot, 'tests', '.tmp-release-'));
     tmpDirs.push(tmp);
     fs.cpSync(releaseDir, tmp, { recursive: true });
     const child = spawn(process.execPath, [path.join(tmp, 'server', 'launch.mjs'), '--no-open', '--port', '0'], {
       cwd: tmp,
-      env: { PATH: process.env.PATH ?? '', HOME: tmp },
+      env: { ...process.env, HOME: tmp },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     try {
@@ -102,8 +156,24 @@ describe('T9 发布包（npm run release）与离线运行', () => {
       expect(worker.headers['content-security-policy']).toContain("worker-src 'self'");
       expect(worker.headers['content-security-policy']).toContain("connect-src 'none'");
       await new Promise<void>((resolve) => {
-        child.once('exit', () => resolve());
-        child.kill('SIGINT');
+        const timer = setTimeout(() => {
+          try {
+            child.kill('SIGKILL');
+          } catch {
+            /* ignore */
+          }
+          resolve();
+        }, 3000);
+        child.once('exit', () => {
+          clearTimeout(timer);
+          resolve();
+        });
+        try {
+          child.kill('SIGINT');
+        } catch {
+          clearTimeout(timer);
+          resolve();
+        }
       });
     } finally {
       if (child.exitCode === null) child.kill('SIGKILL');

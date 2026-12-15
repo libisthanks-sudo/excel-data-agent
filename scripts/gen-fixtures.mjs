@@ -727,6 +727,43 @@ function buildFixtures() {
   fs.writeFileSync(path.join(fixturesDir, 'ac7-empty.xlsx'), Buffer.alloc(0));
   fs.writeFileSync(path.join(fixturesDir, 'ac7-encrypted.xlsx'), buildEncryptedOle());
 
+  // AC7/BIGDATA-4：结构完整但 worksheet deflate 压缩数据损坏的 xlsx（由 golden-g1 派生）
+  {
+    const good = fs.readFileSync(path.join(fixturesDir, 'golden-g1.xlsx'));
+    const bad = Buffer.from(good);
+    const view = new DataView(bad.buffer, bad.byteOffset, bad.byteLength);
+    // 查找 EOCD → 中央目录 → xl/worksheets/sheet1.xml 的本地头数据起始位置
+    let eocd = -1;
+    for (let i = bad.length - 22; i >= Math.max(0, bad.length - 65557); i -= 1) {
+      if (view.getUint32(i, true) === 0x06054b50) {
+        eocd = i;
+        break;
+      }
+    }
+    if (eocd < 0) throw new Error('EOCD not found while generating ac7-corrupt-deflate.xlsx');
+    const total = view.getUint16(eocd + 10, true);
+    let pos = view.getUint32(eocd + 16, true);
+    let dataStart = -1;
+    for (let i = 0; i < total; i += 1) {
+      const nameLen = view.getUint16(pos + 28, true);
+      const extraLen = view.getUint16(pos + 30, true);
+      const commentLen = view.getUint16(pos + 32, true);
+      const name = bad.subarray(pos + 46, pos + 46 + nameLen).toString('utf8');
+      if (name === 'xl/worksheets/sheet1.xml') {
+        const localOff = view.getUint32(pos + 42, true);
+        const localNameLen = view.getUint16(localOff + 26, true);
+        const localExtraLen = view.getUint16(localOff + 28, true);
+        dataStart = localOff + 30 + localNameLen + localExtraLen;
+        break;
+      }
+      pos += 46 + nameLen + extraLen + commentLen;
+    }
+    if (dataStart < 0) throw new Error('sheet1.xml not found while generating ac7-corrupt-deflate.xlsx');
+    bad[dataStart] = 0xff;
+    bad[dataStart + 1] = 0xff;
+    fs.writeFileSync(path.join(fixturesDir, 'ac7-corrupt-deflate.xlsx'), bad);
+  }
+
   // AC8
   writeXlsx('ac8-empty-workbook.xlsx', []);
   writeXlsx('ac8-header-only.xlsx', [{ name: 'Sheet1', rows: [['区域', '销售额']] }]);

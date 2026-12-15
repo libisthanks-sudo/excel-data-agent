@@ -16,6 +16,13 @@ import { sniffContainer } from './sniff';
 /** A9 初值（T7 用真实 20 MB 夹具实测后校准，记录于 tests/perf/report.json 与 nfr.md §2.5） */
 export const MAX_DECOMPRESSED_BYTES = 200 * 1024 * 1024;
 export const MAX_ESTIMATED_CELLS = 6_000_000;
+/**
+ * 稀疏远列包围盒上限（BIGDATA-3）：
+ * 每个 worksheet 的 `(maxCol × maxRow)` 必须不超过该值（与单元格预算同值 6,000,000）。
+ * 即使稀疏表实际非空单元格很少（如仅 A 列与 XFD 列），按列×行预分配/稠密行数组的潜在内存
+ * 也与包围盒成正比，因此必须在 XLSX.read 之前以 FILE_TOO_COMPLEX 拦截。
+ */
+export const MAX_BOUNDING_CELLS = 6_000_000;
 
 /** 交叉校验系数：每个单元格的 XML 至少占用若干字节；超过合理上限则视为 dimension 不可信 */
 const MIN_XML_BYTES_PER_CELL = 4;
@@ -24,6 +31,8 @@ const MAX_XML_BYTES_PER_CELL = 1024;
 export interface GuardLimits {
   maxDecompressedBytes: number;
   maxEstimatedCells: number;
+  /** 可选：worksheet 包围盒上限；默认 MAX_BOUNDING_CELLS */
+  maxBoundingCells?: number;
 }
 
 export interface GuardResult {
@@ -31,6 +40,8 @@ export interface GuardResult {
   encrypted: boolean;
   decompressedBytes?: number;
   estimatedCells?: number;
+  /** 各 worksheet 包围盒（maxCol × maxRow）累计/最大值（用于诊断与测试） */
+  boundingCells?: number;
 }
 
 const DEFAULT_LIMITS: GuardLimits = {
@@ -129,81 +140,135 @@ interface SheetScanState {
   /** 前 16KB 文本（用于读取 <dimension>） */
   prefix: string;
   prefixFull: boolean;
-  /** dimension 判定前积压的文本（≤ 16KB 左右），判定后一次性扫描 */
-  pending: string;
-  /** streaming <c 计数状态 */
-  tail: string;
-  countCTags: boolean;
-  cCount: number;
+  /** 流式扫描 <c r="..."> 标签的重叠尾缓冲 */
+  tagTail: string;
   dimensionChecked: boolean;
   dimensionCells: number | null;
+  dimensionBBox: number;
   dimensionReliable: boolean;
+  /** 实际扫描到的 <c> 标签总数（用于维度不可信时估算） */
+  actualCellCount: number;
+  actualMaxCol: number;
+  actualMaxRow: number;
 }
 
 const DIMENSION_PREFIX_LIMIT = 16384;
-const OVERLAP = 16;
+const TAG_SCAN_OVERLAP = 256;
 
-function dimensionRefToCells(ref: string): number | null {
+interface DimensionInfo {
+  /** dimension 引用覆盖的矩形单元格数（保留旧 estimatedCells 语义） */
+  cells: number;
+  maxCol: number;
+  maxRow: number;
+}
+
+function colLettersToNumber(letters: string): number {
+  let n = 0;
+  for (const ch of letters.toUpperCase()) {
+    const code = ch.charCodeAt(0) - 64;
+    if (code < 1 || code > 26) return 0;
+    n = n * 26 + code;
+  }
+  return n;
+}
+
+function parseDimensionRef(ref: string): DimensionInfo | null {
   const m = /^\s*\$?([A-Za-z]+)\$?(\d+)(?::\$?([A-Za-z]+)\$?(\d+))?\s*$/.exec(ref);
   if (!m) return null;
-  const colToNum = (letters: string): number => {
-    let n = 0;
-    for (const ch of letters.toUpperCase()) {
-      const code = ch.charCodeAt(0) - 64;
-      if (code < 1 || code > 26) return 0;
-      n = n * 26 + code;
-    }
-    return n;
-  };
-  const c1 = colToNum(m[1]);
+  const c1 = colLettersToNumber(m[1]);
   const r1 = Number(m[2]);
-  const c2 = m[3] ? colToNum(m[3]) : c1;
+  const c2 = m[3] ? colLettersToNumber(m[3]) : c1;
   const r2 = m[4] ? Number(m[4]) : r1;
   if (!c1 || !c2 || !r1 || !r2) return null;
+  const maxCol = Math.max(c1, c2);
+  const maxRow = Math.max(r1, r2);
   const cols = Math.abs(c2 - c1) + 1;
   const rows = Math.abs(r2 - r1) + 1;
-  return cols * rows;
+  return { cells: cols * rows, maxCol, maxRow };
 }
 
-function extractDimensionCells(prefix: string): number | null {
+function extractDimensionInfo(prefix: string): DimensionInfo | null {
   const m = /<dimension\b[^>]*\bref\s*=\s*"([^"]*)"[^>]*>/i.exec(prefix);
   if (!m) return null;
-  return dimensionRefToCells(m[1]);
+  return parseDimensionRef(m[1]);
 }
 
-function evaluateSheetScan(state: SheetScanState, declaredUncompressedSize: number): void {
+/**
+ * dimension 评估：BIGDATA-3 修复要点——
+ * 1) 无论 XML 体积大小，dimension 声明的包围盒（maxCol × maxRow）超限立即拒绝（稀疏表不能靠“XML 很小”绕过）；
+ * 2) 仅当 XML 体积与 dimension 单元格数匹配时才信任 dimension 作为 estimatedCells；否则由流式 <c> 扫描估算。
+ * 注意：实际包围盒由 scanCellTags 持续跟踪，不依赖是否信任 dimension。
+ */
+function evaluateSheetScan(state: SheetScanState, declaredUncompressedSize: number, maxBoundingCells: number): void {
   if (state.dimensionChecked) return;
   state.dimensionChecked = true;
-  const dim = extractDimensionCells(state.prefix);
-  state.dimensionCells = dim;
-  if (dim === null || dim <= 0) {
+  const dim = extractDimensionInfo(state.prefix);
+  if (!dim || dim.cells <= 0) {
+    state.dimensionCells = null;
+    state.dimensionBBox = 0;
     state.dimensionReliable = false;
-    state.countCTags = true;
     return;
   }
-  // 交叉校验：XML 字节数与 dimension 估算的单元格数明显不匹配时，放弃 dimension，改为流式计数 <c
-  const tooSmallForCells = declaredUncompressedSize > 0 && declaredUncompressedSize < dim * MIN_XML_BYTES_PER_CELL;
-  const tooLargeForCells = declaredUncompressedSize > dim * MAX_XML_BYTES_PER_CELL + 65536;
-  state.dimensionReliable = !tooSmallForCells && !tooLargeForCells;
-  state.countCTags = !state.dimensionReliable;
-  if (state.dimensionReliable) {
-    state.cCount = dim;
+  state.dimensionCells = dim.cells;
+  state.dimensionBBox = dim.maxCol * dim.maxRow;
+  if (state.dimensionBBox > maxBoundingCells) {
+    throw new AppError(
+      'FILE_TOO_COMPLEX',
+      `Worksheet bounding box ${state.dimensionBBox} (${dim.maxCol}×${dim.maxRow}) exceeds limit ${maxBoundingCells}`,
+    );
   }
+  const tooSmallForCells = declaredUncompressedSize > 0 && declaredUncompressedSize < dim.cells * MIN_XML_BYTES_PER_CELL;
+  const tooLargeForCells = declaredUncompressedSize > dim.cells * MAX_XML_BYTES_PER_CELL + 65536;
+  state.dimensionReliable = !tooSmallForCells && !tooLargeForCells;
 }
 
-function countCInText(state: SheetScanState, text: string, final: boolean): void {
-  const buf = state.tail + text;
-  const limit = final ? buf.length : Math.max(0, buf.length - OVERLAP);
-  const re = /<c(?=[\s/>])/g;
+/**
+ * 流式扫描 worksheet XML 中的 <c> 起始标签：累计实际单元格数并解析 r="A1" 坐标跟踪
+ * 实际包围盒（maxCol/maxRow）。达到单元格上限或包围盒上限立即抛出 FILE_TOO_COMPLEX。
+ */
+function scanCellTags(
+  state: SheetScanState,
+  text: string,
+  final: boolean,
+  limits: GuardLimits,
+  maxBoundingCells: number,
+): void {
+  const buf = state.tagTail + text;
+  const limit = final ? buf.length : Math.max(0, buf.length - TAG_SCAN_OVERLAP);
+  const re = /<c(?=[\s/>])([^>]*)>/g;
   let match: RegExpExecArray | null;
   while ((match = re.exec(buf)) !== null) {
     if (match.index >= limit) break;
-    state.cCount += 1;
+    state.actualCellCount += 1;
+    const rm = /\br\s*=\s*["']([A-Za-z]+)(\d+)["']/.exec(match[1]);
+    if (rm) {
+      const col = colLettersToNumber(rm[1]);
+      const row = Number(rm[2]);
+      if (col > state.actualMaxCol) state.actualMaxCol = col;
+      if (row > state.actualMaxRow) state.actualMaxRow = row;
+    }
   }
-  state.tail = buf.slice(Math.max(0, buf.length - OVERLAP));
+  state.tagTail = buf.slice(Math.max(0, buf.length - TAG_SCAN_OVERLAP));
+  if (state.actualCellCount > limits.maxEstimatedCells) {
+    throw new AppError('FILE_TOO_COMPLEX', `Estimated cells exceed limit in ${state.entryName}`);
+  }
+  const actualBBox = state.actualMaxCol * state.actualMaxRow;
+  if (actualBBox > maxBoundingCells) {
+    throw new AppError(
+      'FILE_TOO_COMPLEX',
+      `Worksheet bounding box ${actualBBox} (${state.actualMaxCol}×${state.actualMaxRow}) exceeds limit ${maxBoundingCells} in ${state.entryName}`,
+    );
+  }
 }
 
-function scanDecompressedChunk(state: SheetScanState, text: string, final: boolean, declaredUncompressedSize: number): void {
+function scanDecompressedChunk(
+  state: SheetScanState,
+  text: string,
+  final: boolean,
+  declaredUncompressedSize: number,
+  limits: GuardLimits,
+  maxBoundingCells: number,
+): void {
   if (!state.dimensionChecked) {
     if (!state.prefixFull) {
       state.prefix += text;
@@ -212,19 +277,11 @@ function scanDecompressedChunk(state: SheetScanState, text: string, final: boole
         state.prefixFull = true;
       }
     }
-    state.pending += text;
     if (state.prefixFull || state.prefix.includes('<sheetData') || final) {
-      evaluateSheetScan(state, declaredUncompressedSize);
-      if (state.dimensionChecked) {
-        const backlog = state.pending;
-        state.pending = '';
-        if (state.countCTags) countCInText(state, backlog, final);
-      }
+      evaluateSheetScan(state, declaredUncompressedSize, maxBoundingCells);
     }
-    return;
   }
-  if (!state.countCTags) return;
-  countCInText(state, text, final);
+  scanCellTags(state, text, final, limits, maxBoundingCells);
 }
 
 interface StreamStats {
@@ -299,6 +356,7 @@ function streamEntry(
 }
 
 function guardZip(bytes: Uint8Array, limits: GuardLimits): GuardResult {
+  const maxBoundingCells = limits.maxBoundingCells ?? MAX_BOUNDING_CELLS;
   const entries = parseZipCentralDirectory(bytes);
   for (const entry of entries) {
     if (entry.encrypted) throw new AppError('ENCRYPTED_FILE', `Encrypted ZIP entry: ${entry.name}`);
@@ -314,6 +372,7 @@ function guardZip(bytes: Uint8Array, limits: GuardLimits): GuardResult {
   const isSheetXml = (name: string): boolean => /^xl\/worksheets\/sheet[^/]*\.xml$/i.test(name);
   const stats: StreamStats = { actualBytes: 0 };
   let estimatedCells = 0;
+  let boundingCells = 0;
   const decoder = new TextDecoder('utf-8');
 
   for (const entry of entries) {
@@ -325,52 +384,44 @@ function guardZip(bytes: Uint8Array, limits: GuardLimits): GuardResult {
         entryName: entry.name,
         prefix: '',
         prefixFull: false,
-        pending: '',
-        tail: '',
-        countCTags: false,
-        cCount: 0,
+        tagTail: '',
         dimensionChecked: false,
         dimensionCells: null,
+        dimensionBBox: 0,
         dimensionReliable: false,
+        actualCellCount: 0,
+        actualMaxCol: 0,
+        actualMaxRow: 0,
       };
     }
     const localState = state;
     const { aborted } = streamEntry(bytes, entry, stats, limits.maxDecompressedBytes, (chunk, final) => {
       if (!localState) return true;
       const text = decoder.decode(chunk, { stream: !final });
-      scanDecompressedChunk(localState, text, final, entry.uncompressedSize);
-      if (localState.dimensionChecked && localState.countCTags) {
-        if (localState.cCount > limits.maxEstimatedCells) {
-          return false;
-        }
-      }
+      scanDecompressedChunk(localState, text, final, entry.uncompressedSize, limits, maxBoundingCells);
       return true;
     });
     if (aborted) {
-      if (localState && localState.dimensionChecked && localState.cCount > limits.maxEstimatedCells) {
-        throw new AppError('FILE_TOO_COMPLEX', `Estimated cells exceed limit in ${entry.name}`);
-      }
       throw new AppError('FILE_TOO_COMPLEX', `Decompressed bytes exceed limit at ${entry.name}`);
     }
     if (localState) {
       // 空工作表 XML 或未触发评估时补评估
       if (!localState.dimensionChecked) {
-        evaluateSheetScan(localState, entry.uncompressedSize);
-        if (localState.dimensionChecked && localState.countCTags && localState.pending) {
-          const backlog = localState.pending;
-          localState.pending = '';
-          countCInText(localState, backlog, true);
-        }
-      } else if (localState.countCTags && localState.pending) {
-        // 已判定但最后的文本尚未扫描（final 场景）
-        const backlog = localState.pending;
-        localState.pending = '';
-        countCInText(localState, backlog, true);
+        evaluateSheetScan(localState, entry.uncompressedSize, maxBoundingCells);
       }
-      if (localState.dimensionChecked && localState.cCount > limits.maxEstimatedCells) {
+      const actualBBox = localState.actualMaxCol * localState.actualMaxRow;
+      const sheetBounding = Math.max(localState.dimensionBBox, actualBBox);
+      if (sheetBounding > maxBoundingCells) {
+        throw new AppError('FILE_TOO_COMPLEX', `Worksheet bounding box ${sheetBounding} exceeds limit in ${entry.name}`);
+      }
+      boundingCells += sheetBounding;
+      const sheetEstimated = localState.dimensionReliable && localState.dimensionCells !== null
+        ? localState.dimensionCells
+        : localState.actualCellCount;
+      if (sheetEstimated > limits.maxEstimatedCells) {
         throw new AppError('FILE_TOO_COMPLEX', `Estimated cells exceed limit in ${entry.name}`);
       }
-      estimatedCells += localState.cCount;
+      estimatedCells += sheetEstimated;
       if (estimatedCells > limits.maxEstimatedCells) {
         throw new AppError('FILE_TOO_COMPLEX', `Estimated cells ${estimatedCells} exceeds limit`);
       }
@@ -381,6 +432,7 @@ function guardZip(bytes: Uint8Array, limits: GuardLimits): GuardResult {
     encrypted: false,
     decompressedBytes: stats.actualBytes,
     estimatedCells,
+    boundingCells,
   };
 }
 
@@ -511,12 +563,23 @@ function guardOle(bytes: Uint8Array, limits: GuardLimits): GuardResult {
   };
 }
 
-/** 解析前护栏入口：失败抛 AppError，且调用方保证此时尚未调用 XLSX.read */
+/**
+ * 解析前护栏入口：失败统一抛 AppError，且调用方保证此时尚未调用 XLSX.read。
+ * BIGDATA-4：fflate 等底层解压库在压缩数据损坏时抛出的原始 Error（invalid distance / invalid
+ * length/literal / unexpected EOF / invalid block type 等）统一包装为不可重试的 CORRUPT_FILE；
+ * 已分类的 AppError（FILE_TOO_COMPLEX / ENCRYPTED_FILE / UNSUPPORTED_FILE_TYPE 等）保持原样。
+ */
 export function guardWorkbook(bytes: ArrayBuffer | Uint8Array, limits: GuardLimits = DEFAULT_LIMITS): GuardResult {
-  const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
-  if (u8.byteLength === 0) throw new AppError('CORRUPT_FILE', 'Empty file');
-  const kind = sniffContainer(u8);
-  if (kind === 'zip') return guardZip(u8, limits);
-  if (kind === 'ole') return guardOle(u8, limits);
-  throw new AppError('UNSUPPORTED_FILE_TYPE', 'Unknown file magic');
+  try {
+    const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    if (u8.byteLength === 0) throw new AppError('CORRUPT_FILE', 'Empty file');
+    const kind = sniffContainer(u8);
+    if (kind === 'zip') return guardZip(u8, limits);
+    if (kind === 'ole') return guardOle(u8, limits);
+    throw new AppError('UNSUPPORTED_FILE_TYPE', 'Unknown file magic');
+  } catch (err) {
+    if (err instanceof AppError) throw err;
+    const detail = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+    throw new AppError('CORRUPT_FILE', `Guard decompression/structure error: ${detail}`);
+  }
 }

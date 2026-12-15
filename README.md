@@ -84,14 +84,15 @@ npm run build && npm run test:perf                           # 3 次中位数 �
 
 | 夹具 | 行×列 | 文件 MiB | 端到端中位数 | JS 堆峰值 | RSS 峰值 | 结果 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 5 MB 真实 | 110,000×10 | 4.95 | 2,980 ms（≤15 s） | 93.2 MB | 595.2 MB | 通过 |
-| 18 MB 真实 | 400,000×10 | 18.10 | 9,051.6 ms（≤60 s） | 271 MB | 879.6 MB | 通过 |
-| 20 MB 真实 | 438,000×10 | 19.85 | 9,208.1 ms（≤60 s） | 301.7 MB | 985 MB | 通过 |
-| 18 MB 长文本 | 20,000×10 | 18.53 | 5,327.6 ms（单独计时） | 303.4 MB | 787.6 MB | 通过 |
+| 5 MB 真实 | 110,000×10 | 4.95 | 2,781.1 ms（≤15 s） | 96.4 MB | 586 MB | 通过 |
+| 18 MB 真实 | 400,000×10 | 18.10 | 8,447 ms（≤60 s） | 290.5 MB | 947.2 MB | 通过 |
+| 20 MB 真实 | 438,000×10 | 19.85 | 9,510.3 ms（≤60 s） | 305.5 MB | 978.2 MB | 通过 |
+| 18 MB 长文本 | 20,000×10 | 18.53 | 4,630.7 ms（单独计时） | 303.5 MB | 830.6 MB | 通过 |
 
-- 护栏阈值（集中常量）：解压 > **200 MB** 或估算单元格 > **6,000,000** → `FILE_TOO_COMPLEX`，且不调用 `XLSX.read`；实测合法夹具全部通过（20 MB 夹具解压 144.61 MiB / 4,380,010 单元格），阈值保留。
+- 护栏阈值（集中常量）：解压 > **200 MB**、估算单元格 > **6,000,000** 或稀疏远列包围盒 `maxCol × maxRow > 6,000,000`（`MAX_BOUNDING_CELLS`）→ `FILE_TOO_COMPLEX`，且不调用 `XLSX.read`；实测合法夹具全部通过（20 MB 夹具解压 144.61 MiB / 4,380,010 单元格 / 包围盒 4,380,010），阈值保留；稀疏远列 A+XFD（6000 行）在 `XLSX.read` 前被拒。
 - 内存验收护栏：页面+Worker JS 堆 ≤1024 MB、浏览器 RSS ≤2048 MB、无崩溃；均满足。
-- big.js 1M 微基准 624.57 ms ≤ 3.0 s 门禁（未启用 BigInt 回退）。
+- big.js 1M 微基准 ≤ 3.0 s 门禁（未启用 BigInt 回退）。
+- 发布包生产校验：`scripts/release-checks.mjs` 检查 dist 无 `react.development`/`jsxDEV`/构建机绝对路径/source map；`vite.config.ts` 在 `NODE_ENV=test` 下仍强制 production 构建。
 
 ## 架构与目录
 
@@ -143,7 +144,7 @@ npm run build && npm run test:perf                           # 3 次中位数 �
 - 运行发布包需要系统已安装 **Node.js ≥20**（不处理用户文件，仅提供本机静态服务）；跨机器访问不在本期（仅绑定 `127.0.0.1`）。
 - 多级合并表头仅提示不解析；同一工作簿所有 Sheet 共用指定表头行（1–10，A2 默认口径）。
 - 单文件上限 20 MiB；超过护栏（解压 >200 MiB 或估算 >600 万单元格）返回 `FILE_TOO_COMPLEX` 并提示拆分文件。
-- `start.bat` 的 Windows 运行逻辑依赖 Windows CI runner 或人工 Windows 环境验证（`tests/launcher` 含静态检查与 Windows-only 用例）。
+- `start.bat` 无法在 macOS/Linux 本地执行：`tests/launcher/launcher.test.ts` 含 Windows-only 实测用例（`cmd.exe /c start.bat` 的缺 Node/18.x 桩/缺 dist/正常启动，POSIX 上跳过），由 `.github/workflows/ci.yml` 的 `windows-scripts` job 在 `windows-latest` 执行；`start.command` 用例在 Windows 上跳过。
 - 设计默认口径 A1、A3–A13 如需变更，应先修改 `design/` 再同步代码与测试。
 
 ## 第三方许可

@@ -53,10 +53,10 @@ export function createRowSource(rawSheet: RawSheet): RowSource {
       const col = lookups[columnIndex];
       if (!col) return null;
       const k = col.cells.kinds[row];
-      if (k === CELL_EMPTY) return null;
+      if (k === undefined || k === CELL_EMPTY) return null;
       if (k === CELL_NUM_NUMBER) return String(col.cells.nums[row]);
       const text = col.cells.texts[row];
-      return text === null || text === '' ? null : text;
+      return text === null || text === undefined || text === '' ? null : text;
     },
   };
 }

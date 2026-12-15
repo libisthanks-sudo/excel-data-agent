@@ -18,9 +18,15 @@ const tmpDirs: string[] = [];
 const { startServer, parseLaunchArgs } = await import('../../server/launch.mjs');
 const { CONTENT_SECURITY_POLICY, createStaticServer } = await import('../../server/serve.mjs');
 
+/**
+ * 创建临时根目录 <tests/.tmp-launcher-*>，其中 dist/ 为静态服务器根目录；
+ * 测试用的越界文件 secret.txt 放在临时根目录（dist 的同级），由 afterEach 随根目录清理，
+ * 不会写入仓库 tests/（BIGDATA-7）。
+ */
 function makeDist(withIndex = true): string {
-  const dir = fs.mkdtempSync(path.join(repoRoot, 'tests', '.tmp-launcher-'));
-  tmpDirs.push(dir);
+  const root = fs.mkdtempSync(path.join(repoRoot, 'tests', '.tmp-launcher-'));
+  tmpDirs.push(root);
+  const dir = path.join(root, 'dist');
   fs.mkdirSync(path.join(dir, 'assets'), { recursive: true });
   if (withIndex) {
     fs.writeFileSync(path.join(dir, 'index.html'), '<!doctype html><html><body><div id="root"></div><script type="module" src="/assets/index-abc.js"></script></body></html>');
@@ -65,7 +71,8 @@ function makeProjectCopy(withDist = true): string {
     fs.copyFileSync(path.join(repoRoot, 'server', f), path.join(dir, 'server', f));
   }
   fs.copyFileSync(path.join(repoRoot, 'start.command'), path.join(dir, 'start.command'));
-  fs.chmodSync(path.join(dir, 'start.command'), 0o755);
+  if (process.platform !== 'win32') fs.chmodSync(path.join(dir, 'start.command'), 0o755);
+  fs.copyFileSync(path.join(repoRoot, 'start.bat'), path.join(dir, 'start.bat'));
   if (withDist) {
     fs.mkdirSync(path.join(dir, 'dist', 'assets'), { recursive: true });
     fs.writeFileSync(path.join(dir, 'dist', 'index.html'), '<!doctype html><html><body>ok</body></html>');
@@ -266,7 +273,9 @@ describe('启动器 server/launch.mjs（api.md §1.2、P2-3 --port 0）', () => 
       expect(res.status).toBe(200);
       expect(res.headers['content-security-policy']).toBe(CONTENT_SECURITY_POLICY);
       const exitCode = await stopChild(child);
-      expect(exitCode).toBe(0);
+      // Windows 上 child.kill('SIGINT') 不是可投递信号：仅断言进程已退出
+      if (process.platform !== 'win32') expect(exitCode).toBe(0);
+      else expect(child.exitCode !== null || child.killed || exitCode !== undefined).toBe(true);
     } finally {
       if (child.exitCode === null) child.kill('SIGKILL');
     }
@@ -284,7 +293,7 @@ describe('启动器 server/launch.mjs（api.md §1.2、P2-3 --port 0）', () => 
   });
 });
 
-describe('一键启动脚本 start.command / start.bat', () => {
+describe.skipIf(process.platform === 'win32')('一键启动脚本 start.command（POSIX）', () => {
   it('start.command：缺 Node 时输出可操作中文提示并以非 0 退出', () => {
     const dir = makeProjectCopy(true);
     const res = spawnSync('/bin/bash', [path.join(dir, 'start.command'), '--no-open'], {
@@ -349,6 +358,9 @@ describe('一键启动脚本 start.command / start.bat', () => {
     }
   });
 
+});
+
+describe('一键启动脚本 start.bat 静态与说明检查', () => {
   it('start.bat 静态检查：UTF-8 代码页、Node 版本检查、pause、dist 检查与转发参数', () => {
     const bat = fs.readFileSync(path.join(repoRoot, 'start.bat'), 'utf8');
     expect(bat).toContain('chcp 65001');
@@ -369,6 +381,87 @@ describe('一键启动脚本 start.command / start.bat', () => {
     expect(text).toContain('仍要运行');
     expect(text).toContain('--port 4173 --no-open');
     expect(text).toContain('Node.js 20');
+  });
+});
+
+describe.skipIf(process.platform !== 'win32')('start.bat 实测（Windows cmd.exe）', () => {
+  const cmdExe = process.env.ComSpec || 'cmd.exe';
+
+  function runBat(cwd: string, env: NodeJS.ProcessEnv) {
+    return spawnSync(cmdExe, ['/d', '/s', '/c', 'start.bat', '--no-open'], {
+      cwd,
+      env,
+      encoding: 'utf8',
+      timeout: 15000,
+    });
+  }
+
+  function baseCmdEnv(extraPath?: string): NodeJS.ProcessEnv {
+    const systemRoot = process.env.SystemRoot || 'C:\\Windows';
+    return {
+      ...process.env,
+      SystemRoot: systemRoot,
+      ComSpec: process.env.ComSpec || `${systemRoot}\\System32\\cmd.exe`,
+      PATH: `${extraPath ? `${extraPath};` : ''}${systemRoot}\\System32;${systemRoot}`,
+      EDA_NO_PAUSE: '1',
+    };
+  }
+
+  function makeFakeNodeCmd(dir: string, major: string): string {
+    const bin = path.join(dir, 'fake-bin');
+    fs.mkdirSync(bin, { recursive: true });
+    fs.writeFileSync(
+      path.join(bin, 'node.cmd'),
+      `@echo off\r\nif "%1"=="-v" (echo v${major}.0.0) else (echo ${major})\r\n`,
+    );
+    return bin;
+  }
+
+  it('缺少 node：输出可操作中文提示并以非 0 退出（EDA_NO_PAUSE 跳过 pause）', () => {
+    const dir = makeProjectCopy(true);
+    const res = runBat(dir, baseCmdEnv());
+    expect(res.status).toBe(1);
+    expect(res.stdout).toContain('未检测到 Node.js');
+    expect(res.stdout).toContain('Node.js 20 LTS');
+  });
+
+  it('node 18 桩：输出低版本提示并以非 0 退出', () => {
+    const dir = makeProjectCopy(true);
+    const bin = makeFakeNodeCmd(dir, '18');
+    const res = runBat(dir, baseCmdEnv(bin));
+    expect(res.status).toBe(1);
+    expect(res.stdout).toContain('版本过低');
+    expect(res.stdout).toContain('Node.js 20 LTS');
+  });
+
+  it('缺少 dist/index.html：node ≥20 时提示使用发布包或构建', () => {
+    const dir = makeProjectCopy(false);
+    const bin = makeFakeNodeCmd(dir, '24');
+    const res = runBat(dir, baseCmdEnv(bin));
+    expect(res.status).toBe(1);
+    expect(res.stdout).toContain('未找到构建产物');
+    expect(res.stdout).toContain('npm run build');
+  });
+
+  it('正常启动并转发 --no-open --port 0 参数', async () => {
+    const dir = makeProjectCopy(true);
+    const child = spawn(cmdExe, ['/d', '/s', '/c', 'start.bat', '--no-open', '--port', '0'], {
+      cwd: dir,
+      env: { ...process.env, EDA_NO_PAUSE: '1' },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    const killTree = () => {
+      if (child.pid) spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
+    };
+    try {
+      const url = await waitForUrl(child as unknown as SpawnedChild, /在浏览器中打开: (http:\/\/127\.0\.0\.1:\d+)/);
+      expect(url).toBeTruthy();
+      const res = await httpRequest(`${url}/`);
+      expect(res.status).toBe(200);
+      killTree();
+    } finally {
+      if (child.exitCode === null) killTree();
+    }
   });
 });
 

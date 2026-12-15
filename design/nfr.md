@@ -68,10 +68,10 @@
 
 | 项 | 值/规则 |
 | --- | --- |
-| 解析前护栏（xlsx） | 自研 ZIP 中央目录解析汇总声明未压缩大小 upfront 拒绝；逐条目流式解压（`fflate` `Inflate`、小块缓冲）累计**实际解压字节数**并超限即中止；worksheet XML 读取 `<dimension>` 并与中央目录未压缩大小交叉校验（夸大/低估/缺失 → 回退流式 `<c` 计数且提前中止） |
+| 解析前护栏（xlsx） | 自研 ZIP 中央目录解析汇总声明未压缩大小 upfront 拒绝；逐条目流式解压（`fflate` `Inflate`、小块缓冲）累计**实际解压字节数**并超限即中止；worksheet XML 读取 `<dimension>` 并与中央目录未压缩大小交叉校验（夸大/低估/缺失 → 回退流式 `<c` 计数且提前中止）；**包围盒约束（BIGDATA-3）**：dimension 与实际 `<c r>` 坐标的 `maxCol × maxRow` 均 ≤ `MAX_BOUNDING_CELLS = 6,000,000`，超限在 `XLSX.read` 前返回 `FILE_TOO_COMPLEX`；底层 fflate 解压异常统一包装为 `CORRUPT_FILE`（BIGDATA-4） |
 | 解析前护栏（xls，P2-7 简化） | 解析 OLE CFB 头/目录链完整性；检测 `EncryptedPackage`/`EncryptionInfo` → `ENCRYPTED_FILE`；定位 `Workbook`/`Book` 流校验流大小 ≤ 文件大小与解压上限；不做 BIFF 扫描，单元格数依赖解析后兜底；结构损坏 → `CORRUPT_FILE` |
-| 护栏阈值（A9 实测校准后保留） | 解压后 > **200 MB** 或估算单元格 > **6,000,000** → `FILE_TOO_COMPLEX`，**不调用 `XLSX.read`**；解析后保留实际单元格数兜底断言 |
-| 阈值校准（T7 实测） | 合法夹具护栏冒烟全部通过：20 MB 真实行列夹具解压 **144.61 MiB** / 估算 **4,380,010** 单元格（阈值占用 72%/73%）；5 MB 夹具 35.45 MiB / 1,100,010；18 MB 夹具 131.96 MiB / 4,000,010；18 MB 长文本 35.79 MiB / 200,010。200 MB / 6M 阈值保留不改（见 `tests/perf/report.json` 的 `guardSmoke`） |
+| 护栏阈值（A9 实测校准后保留） | 解压后 > **200 MB**、估算单元格 > **6,000,000** 或包围盒 `maxCol × maxRow` > **6,000,000**（`MAX_BOUNDING_CELLS`）→ `FILE_TOO_COMPLEX`，**不调用 `XLSX.read`**；解析后保留实际单元格数兜底断言 |
+| 阈值校准（T7 实测 + BIGDATA-3 回归） | 合法夹具护栏冒烟全部通过（`boundingCells` 与估算单元格一致）：5 MB 夹具 35.45 MiB / 1,100,010；18 MB 夹具 131.96 MiB / 4,000,010；20 MB 夹具 144.61 MiB / 4,380,010（阈值占用 72%/73%）；18 MB 长文本 35.79 MiB / 200,010。**200 MB / 6M / 包围盒 6M 阈值保留不改**，稀疏远列（A+XFD，6000 行，包围盒 98,304,000）在 `XLSX.read` 前被拒（见 `tests/perf/report.json` 的 `guardSmoke` 与 `tests/unit/sparse-and-corrupt.test.ts`） |
 | 峰值内存采集 | Playwright CDP：轮询 `Performance.getMetrics` 获取页面与 Worker target 的 `JSHeapUsedSize`/`JSHeapTotalSize`（建议 200 ms 间隔），记录峰值 `jsHeapPeakMB`；采样浏览器进程树 RSS 峰值 `browserRssPeakMB` |
 | 验收护栏（初值，T7 校准） | 页面+Worker JS 堆峰值 ≤ **1024 MB**；浏览器 RSS 峰值 ≤ **2048 MB**；全程无 crash/OOM。超限即 AC10/AC14 性能验收失败 |
 | 内存释放 | 逐 Sheet 提取后释放 SheetJS 工作表引用与原始格网；不长期持有整本 workbook 完整 cell 对象；每次运行结束/超时/重置 `terminate()` Worker |
@@ -93,12 +93,12 @@
 
 | 夹具 | 形态 | 行数×列数 | 单元格数 | 文件 / 解压 | 目标 | 实测端到端中位数（min/max） | 峰值 JS 堆 / RSS | 阶段耗时中位数（arrayBuffer/guard/read/parse/overview+insights/render） |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 5 MB 真实 | realistic | 110,000×10 | 1,100,000 | 4.95 MiB / 35.45 MiB | ≤15 s | **2,980 ms**（2,830.6/3,164.9） | 93.2 MB / 595.2 MB | 3 / 237.1 / 1,342.7 / 243.1 / 35.7 / 1,118.4 ms |
-| 18 MB 真实 | realistic | 400,000×10 | 4,000,000 | 18.10 MiB / 131.96 MiB | ≤60 s | **9,051.6 ms**（8,644.4/9,290.6） | 271 MB / 879.6 MB | 9.4 / 713.9 / 5,405 / 815.7 / 124 / 1,990.4 ms |
-| 20 MB 真实 | realistic | 438,000×10 | 4,380,000 | 19.85 MiB / 144.61 MiB | ≤60 s | **9,208.1 ms**（9,202.9/9,840.9） | 301.7 MB / 985 MB | 10.3 / 767.9 / 5,390.1 / 882.4 / 135.7 / 2,017.5 ms |
-| 18 MB 长文本 | long_text | 20,000×10 | 200,000 | 18.53 MiB / 35.79 MiB | 单独计时 | **5,327.6 ms**（4,890.4/6,012.6） | 303.4 MB / 787.6 MB | 13 / 457.2 / 2,117.6 / 62.9 / 8.2 / 2,667 ms |
+| 5 MB 真实 | realistic | 110,000×10 | 1,100,000 | 4.95 MiB / 35.45 MiB | ≤15 s | **2,781.1 ms**（2,773.5/2,804.9） | 96.4 MB / 586 MB | 2.4 / 351.3 / 1,261.7 / 241.1 / 33.8 / 896.2 ms |
+| 18 MB 真实 | realistic | 400,000×10 | 4,000,000 | 18.10 MiB / 131.96 MiB | ≤60 s | **8,447 ms**（8,430.5/8,458） | 290.5 MB / 947.2 MB | 8.8 / 1,203.1 / 4,632.8 / 821.1 / 122.5 / 1,646.3 ms |
+| 20 MB 真实 | realistic | 438,000×10 | 4,380,000 | 19.85 MiB / 144.61 MiB | ≤60 s | **9,510.3 ms**（9,464.3/9,610.3） | 305.5 MB / 978.2 MB | 8.7 / 1,304.6 / 5,089.4 / 902.5 / 134 / 2,062.9 ms |
+| 18 MB 长文本 | long_text | 20,000×10 | 200,000 | 18.53 MiB / 35.79 MiB | 单独计时 | **4,630.7 ms**（4,611.8/4,650.5） | 303.5 MB / 830.6 MB | 8.9 / 459.5 / 2,020 / 59.7 / 7.9 / 2,091.4 ms |
 
-判读：真实行列规模 18/20 MB 端到端中位数约 9.1–9.2 s（≤45 s 正常区间），无 45–60 s 优化触发，无 >60 s 暂停项；全程无崩溃/OOM；JS 堆与 RSS 峰值均显著低于 1024 MB / 2048 MB 护栏。`bench-numeric.mjs` 1M 单元格 big.js 耗时 624.57 ms ≤ 3.0 s 门禁（无需 BigInt 回退），单核基准分见 `report.json`。
+判读：真实行列规模 18/20 MB 端到端中位数约 8.4–9.5 s（≤45 s 正常区间），无 45–60 s 优化触发，无 >60 s 暂停项；全程无崩溃/OOM；JS 堆与 RSS 峰值均显著低于 1024 MB / 2048 MB 护栏（BIGDATA-3 增加了实际 `<c r>` 坐标流式扫描，guardMs 约 0.35–1.30 s，仍在 read 阶段预算内；护栏冒烟 20 MB 夹具 boundingCells = 4,380,010 ≤ 6,000,000）。`bench-numeric.mjs` 1M 单元格 big.js 耗时 ≤3.0 s 门禁，单核基准分见 `report.json`。
 
 ### 2.8 实现侧性能准则
 
@@ -134,6 +134,7 @@
   - 仅必需依赖（`react`、`react-dom`、`big.js`、`xlsx`、`fflate`）；CI `npm audit --omit=dev` 无未处置高危；禁用依赖 postinstall 外部脚本；构建产物无 source map 泄露内部路径（或按需关闭）。
 - **Worker 消息校验**：Worker `onmessage` 只接受白名单 `type`；主线程忽略未知/过期 `runId` 消息。
 - **CSP**：见 api.md §1.1（`connect-src 'none'`、`object-src 'none'`、`frame-ancestors 'none'`、`base-uri 'none'`、`form-action 'none'`），服务器对所有响应（含 Worker JS）统一附加。
+- **生产构建校验（BIGDATA-5）**：`vite.config.ts` 在 `build` 命令强制 `NODE_ENV=production`（即使测试/CI 继承 `NODE_ENV=test`）；`scripts/release-checks.mjs` 校验 `dist/` 无 `react.development`/`jsxDEV`、无构建机绝对路径、无 `.map`、HTML 无内联脚本/外链，`scripts/package-release.mjs` 不通过即拒绝打包；`tests/launcher/release.test.ts` 在 `NODE_ENV=test` 下构建并断言生产特征。
 
 ### 3.3 本机服务与启动器安全
 
@@ -178,7 +179,7 @@
 
 | 要求 | 实现 | 验证（test-strategy.md §5.6、T9/T8） |
 | --- | --- | --- |
-| 预构建产物 + 一键启动脚本（macOS/Windows），业务用户无需命令行 | `npm run release` 生成 `release/excel-data-agent/`（`dist/` + `server/` + `start.command` + `start.bat` + `启动说明.txt` + 第三方声明）；脚本直接 `node server/launch.mjs`，无需 npm/构建/网络 | 干净目录、无 `node_modules`、断网下运行发布包；macOS 实测 `./start.command`；`start.bat` 逻辑在 Windows CI runner 或人工 Windows 环境验证 |
+| 预构建产物 + 一键启动脚本（macOS/Windows），业务用户无需命令行 | `npm run release` 生成 `release/excel-data-agent/`（`dist/` + `server/` + `start.command` + `start.bat` + `启动说明.txt` + 第三方声明）；脚本直接 `node server/launch.mjs`，无需 npm/构建/网络 | 干净目录、无 `node_modules`、断网下运行发布包；macOS 实测 `./start.command`；`tests/launcher` 含 Windows-only 实测用例（`cmd.exe /c start.bat`：缺 Node/18.x 桩/缺 dist/正常启动参数转发，由 CI `windows-latest` job 执行）；本机 macOS 无法执行 Windows 用例 |
 | 启动后自动打开浏览器 | `launch.mjs` 用 OS 默认打开命令打开**实际地址**；`--no-open` 可关闭 | mock opener 记录打开 URL 与实际监听端口一致；`--no-open` 不调用 opener |
 | 缺 Node（≥20）给出可操作提示 | `start.command`/`start.bat` 检查 `node` 存在与主版本 ≥20；缺失/过低显示中文提示（需 Node.js 20 LTS+、安装后重试或联系技术同事）并暂停；无内部堆栈 | PATH 去除 node 运行脚本断言提示与暂停文案；假 node（报告 18.x）触发版本提示；退出码非 0 |
 | 端口占用自动顺延并展示实际地址 | `launch.mjs` 从期望端口（默认 4173）顺延，绑定 `127.0.0.1`，打印并打开实际 URL；提示已顺延 | 先占用 4173 再启动 → 断言实际端口 4174、输出含实际地址与顺延提示、浏览器打开 URL 为 4174 |

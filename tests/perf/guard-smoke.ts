@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   guardWorkbook,
+  MAX_BOUNDING_CELLS,
   MAX_DECOMPRESSED_BYTES,
   MAX_ESTIMATED_CELLS,
 } from '../../src/core/parse/guard';
@@ -37,10 +38,15 @@ for (const meta of metadata) {
       container: res.container,
       decompressedBytes: res.decompressedBytes,
       estimatedCells: res.estimatedCells,
+      boundingCells: res.boundingCells,
       guardMs: elapsedMs,
       metadataFileBytes: meta.fileBytes,
       metadataDecompressedBytes: meta.decompressedBytes,
-      thresholds: { maxDecompressedBytes: MAX_DECOMPRESSED_BYTES, maxEstimatedCells: MAX_ESTIMATED_CELLS },
+      thresholds: {
+        maxDecompressedBytes: MAX_DECOMPRESSED_BYTES,
+        maxEstimatedCells: MAX_ESTIMATED_CELLS,
+        maxBoundingCells: MAX_BOUNDING_CELLS,
+      },
     });
   } catch (err) {
     failed = true;

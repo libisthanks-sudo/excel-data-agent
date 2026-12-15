@@ -130,6 +130,20 @@ describe('App 组件与交互', () => {
     expect(screen.getByTestId('toast')).toHaveTextContent('已清除 / 已重新开始');
   });
 
+  it('不可重试 ERROR（CORRUPT_FILE/ENCRYPTED_FILE）：显示损坏文案、无重试按钮并清空文件', () => {
+    const { workers } = setup();
+    selectFile('bad.xlsx');
+    workers[0].emit({
+      runId: workers[0].posted[0].runId,
+      type: 'ERROR',
+      error: { code: 'CORRUPT_FILE', message: '文件内容为空、损坏或不是有效的 Excel 文件。请检查文件后重新上传未加密的 .xlsx 或 .xls 文件。' },
+    });
+    expect(screen.getByTestId('error-panel')).toBeInTheDocument();
+    expect(screen.getByTestId('error-message')).toHaveTextContent('损坏');
+    expect(screen.queryByTestId('retry-button')).toBeNull();
+    expect(screen.getByTestId('error-upload-new')).toBeInTheDocument();
+  });
+
   it('可重试错误（INTERNAL_ERROR/TIMEOUT）：显示重试按钮，重试复用同一文件', () => {
     const { workers } = setup();
     selectFile('sales.xlsx');

@@ -207,6 +207,7 @@ test.describe('AC7/AC9：非法文件与超限', () => {
 
     for (const [file, expectText] of [
       ['ac7-corrupt.xlsx', '损坏'],
+      ['ac7-corrupt-deflate.xlsx', '损坏'],
       ['ac7-encrypted.xlsx', '已加密'],
       ['ac7-empty.xlsx', '文件内容为空'],
     ] as const) {
@@ -214,6 +215,7 @@ test.describe('AC7/AC9：非法文件与超限', () => {
       await uploadFixture(page, file);
       await expect(page.getByTestId('error-panel')).toBeVisible();
       await expect(page.getByTestId('error-message')).toContainText(expectText);
+      await expect(page.getByTestId('retry-button')).toHaveCount(0);
       await expect(page.getByTestId('analysis-result')).toHaveCount(0);
       await expect(page.getByTestId('column-table')).toHaveCount(0);
     }
