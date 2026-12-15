@@ -1,0 +1,9 @@
+# 统一换行符：源码/脚本/测试/文档一律 LF；Windows 批处理保持 CRLF。
+# 背景：server/launch.mjs 等带 shebang 的 .mjs 被 Windows checkout 转成 CRLF 后，
+# Vite/Vitest 的 SSR 转换会解析失败（SyntaxError: Invalid or unexpected token）。
+* text=auto eol=lf
+*.bat text eol=crlf
+*.command text eol=lf
+*.tgz binary
+*.xlsx binary
+*.png binary

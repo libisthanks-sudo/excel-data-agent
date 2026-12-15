@@ -39,14 +39,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run verify:deps
-      - name: Diagnose launcher module loading
-        shell: pwsh
-        continue-on-error: true
-        run: |
-          node -v
-          node -e "import('./server/launch.mjs').then(m => console.log('direct import ok', Object.keys(m))).catch(e => { console.error('direct import err', e); process.exit(1); })"
-          node -e "import('./server/serve.mjs').then(m => console.log('serve import ok', Object.keys(m))).catch(e => { console.error('serve import err', e); process.exit(1); })"
-          npx vitest run tests/launcher/launcher.test.ts --reporter=verbose 2>&1
       - run: npm run test   # 含 tests/launcher 的 Windows-only cmd.exe start.bat 实测用例（缺 Node/18.x/缺 dist/正常启动）
       - name: start.bat static checks
         shell: pwsh

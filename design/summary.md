@@ -186,5 +186,5 @@ flowchart LR
 ### CI 绿灯修复（GitHub Actions run 49507085418 之后）
 
 - **Linux job**：`ubuntu-latest` 已指向 ubuntu26.04，Playwright 1.55.1 不支持 `chromium on ubuntu26.04-x64`；`.github/workflows/ci.yml` 将 `verify-and-test` 固定为 `ubuntu-24.04`（Playwright 1.55.1 受支持版本），其余步骤（verify:deps/typecheck/lint/test/build/playwright/e2e/audit）不变。
-- **Windows job**：`tests/launcher/launcher.test.ts` 原使用顶层 `await import('../../server/launch.mjs')`，在 Windows 的 Vitest 3 加载路径下报 `SyntaxError: Invalid or unexpected token`（18:42）；改为静态 `import`（配合 `server/launch.d.mts`、`server/serve.d.mts` 类型声明），消除顶层 await 平台差异，Windows-only `start.bat` 实测用例得以执行。
+- **Windows job**：根因是 `server/launch.mjs` 首行 shebang 在 Windows 检出时被转换为 CRLF，Vite/Vitest 的 SSR 转换解析带 CRLF 的 hashbang 失败（`SyntaxError: Invalid or unexpected token` 指向测试文件 import 行）。修复：新增 `.gitattributes`（源码/脚本/测试统一 LF，`*.bat` CRLF），并移除 `server/launch.mjs` 的 shebang（启动脚本始终通过 `node server/launch.mjs` 调用）；`tests/launcher/launcher.test.ts` 同时改为静态 import（配合 `server/launch.d.mts`、`server/serve.d.mts` 类型声明）；Windows-only `start.bat` 实测用例得以执行。
 - 同步完善 `scripts/release-checks.mjs` 对 Windows 构建机路径（`<drive>:/Users|home|a/`）的检测。
