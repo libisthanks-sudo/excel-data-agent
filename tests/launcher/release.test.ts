@@ -78,7 +78,7 @@ beforeAll(() => {
 }, 180000);
 
 afterEach(() => {
-  for (const dir of tmpDirs.splice(0)) fs.rmSync(dir, { recursive: true, force: true });
+  for (const dir of tmpDirs.splice(0)) fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
 
 describe('T9 发布包（npm run release）与离线运行', () => {

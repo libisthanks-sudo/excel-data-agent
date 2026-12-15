@@ -81,7 +81,7 @@ function makeProjectCopy(withDist = true): string {
 }
 
 afterEach(() => {
-  for (const dir of tmpDirs.splice(0)) fs.rmSync(dir, { recursive: true, force: true });
+  for (const dir of tmpDirs.splice(0)) fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
 
 describe('静态服务器 server/serve.mjs', () => {

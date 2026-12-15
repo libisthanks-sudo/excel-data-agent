@@ -25,7 +25,7 @@ if %NODE_MAJOR_NUM% LSS 20 (
 )
 
 if not exist "dist\index.html" (
-  echo 未找到构建产物，请使用发布包，或在开发机运行 npm ci && npm run build 后再启动。
+  echo 未找到构建产物，请使用发布包，或在开发机运行 npm ci ^&^& npm run build 后再启动。
   if not "%EDA_NO_PAUSE%"=="1" pause
   exit /b 1
 )
