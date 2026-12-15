@@ -43,13 +43,13 @@
 | `ac20-numeric-only.xlsx` | 仅含「销售额」「成本」两列 | AC20 |
 | `dup-columns.xlsx` | 同 Sheet 两列同名「销售额」（如 C 列与 F 列，均可加总/不同数值），验证展示名 `销售额（C列）` / `销售额（F列）` 与洞察消歧 | 重复列名可复核（P2-4） |
 | `totalm-negative.xlsx` | totalM < 0 的销售/退货列，验证占比 `—` 不带 `%` | A7/P2-2 |
-| 护栏夹具（测试运行时生成/内存构造） | ZIP 中央目录解压总和超 200 MB（高压缩比 XML）、`<dimension>` 缺失且 `<c` 数量超 6,000,000、`<dimension>` 存在但超阈值、xls OLE/BIFF 维度估算超限、损坏 OLE/ZIP、加密 OLE 标记；断言超限时 `XLSX.read` 未被调用 | 解析前护栏（P1-2） |
+| 护栏夹具（测试运行时生成/内存构造） | ZIP 中央目录解压总和超限（高压缩比 XML）、`<dimension>` 缺失且 `<c` 计数超阈值（不误计 `<cols>`）、`<dimension>` 交叉校验（夸大/低估回退 `<c` 计数）、实际流式解压字节上限、xls 加密 OLE 标记/损坏 OLE/流大小校验（P2-7 简化不做 BIFF 扫描）、损坏 ZIP；断言超限时 `XLSX.read` 未被调用 | 解析前护栏（P1-2/P2-5/P2-7） |
 | 其他规则边界（内存构造） | 80% 类型阈值（4/5、8/10、3/5 对照）、日期列/日期字符串/时区边界、`01/02/2024` 视为文本、`0 字节`、`totalM<0`、并列、空表头有数据占位列、表头行 1–10、`.xls` 样本、跨行合并表头、单列缺失 >30% 警示、命名空列不触发缺失率/洞察 | 单测/组件 |
 
 ## 3. 单元测试清单（Vitest）
 
 ### 3.1 解析前护栏与解析（`parse/`）
-- **护栏前移（P1-2）**：对 `XLSX.read` 使用 spy，断言以下情况均抛 `FILE_TOO_COMPLEX`/`CORRUPT_FILE` 且 **`XLSX.read` 调用次数为 0**：ZIP 解压总和 >200 MB；`<dimension>` 估算单元格超限；`<dimension>` 缺失时流式 `<c` 计数在达上限时提前中止（不读完整 XML）；xls BIFF 维度估算超限；损坏 OLE/ZIP；加密 OLE 标记。边界：等于阈值通过（由 stub/小阈值注入测试）。
+- **护栏前移（P1-2/P2-5/P2-7）**：对 `XLSX.read` 使用模块 mock/spy，断言以下情况抛 `FILE_TOO_COMPLEX`/`CORRUPT_FILE` 且 **`XLSX.read` 调用次数为 0**：ZIP 声明/实际解压总和超限；`<dimension>` 估算单元格超限；`<dimension>` 缺失时流式 `<c` 计数超限提前中止；`<dimension>` 夸大/低估时交叉校验回退 `<c` 计数；实际解压字节超上限；xls 加密 OLE 标记/损坏 OLE/流大小校验。边界：等于阈值通过（由小阈值注入测试）。fixture 实测：`tests/perf/guard-smoke.ts` 对真实 5/18/20 MB 与长文本夹具执行护栏冒烟并写入 `report.json`。
 - 魔数与加密：ZIP/OLE/未知魔数；加密 OLE → `ENCRYPTED_FILE`；0 字节在主线程映射 `CORRUPT_FILE`。
 - 空值判定：`null`/`""`/纯空白/空单元格；`N/A`、`—`、`-` 不是空值，是文本且非数值。
 - 数值解析：整数、小数、负数、千分位、前后空白；拒绝货币符号、百分号、括号负数、`abc`；数值单元格 `NaN/Infinity` 不参与。
@@ -123,12 +123,12 @@
 - **重试**：E2E 监听 filechooser / `setInputFiles` 次数，重试后仍为 1 次；成功后展示结果。
 
 ### 5.3 隐私与离线专项（覆盖 Worker 作用域，P1-5）
-1. 生产构建（`npm run build`）由 `server/launch.mjs --no-open --port 0`（或等价测试服务器）启动于 `127.0.0.1`；
+1. 生产构建（`npm run build`）由 `server/launch.mjs --no-open --port 0`（`--port 0` 合法=系统分配端口，P2-3）启动于 `127.0.0.1`；
 2. 静态门禁（§3.4）：ESLint + 源码扫描单测覆盖 `src/`（含 `src/worker/`）禁止存储/网络/动态导入 API；
 3. Playwright `context.route` 监听/记录所有请求（含 Worker 发起的网络请求）：只允许 `http://127.0.0.1:{port}` 下的同源静态资源 GET；任何其他 URL/协议/方法即失败；
 4. 显式请求 Worker 脚本并断言其响应头含 `Content-Security-Policy` 且包含 `connect-src 'none'`、`worker-src 'self'`；页面与 Worker 加载后 `securitypolicyviolation` 数为 0；
 5. `addInitScript` 对页面上下文 `localStorage.setItem`、`sessionStorage.setItem`、`indexedDB.open`、`document.cookie` setter、`caches.open`、`navigator.sendBeacon`、`fetch`、`XMLHttpRequest.prototype.open`、`WebSocket` 打点，断言应用代码路径零调用（`addInitScript` 不注入 dedicated Worker，Worker 侧由静态门禁 + 构建产物扫描 + `context.route` 兜底）；
-6. **离线步骤**：先加载页面与静态资源（同源）→ 再 `context.setOffline(true)` → 上传 AC1 文件完成解析/概览/洞察，断言成功（AC12）；Worker 发起的任何外部请求会被 `context.route` 与 CSP 双重拦截；
+6. **离线步骤（P2-2 方案①：页面加载预加载 Worker chunk）**：先加载页面与静态资源（等待 Worker chunk `excel.worker-*.js` 响应完成，断言其响应头 CSP 含 `connect-src 'none'` 与 `worker-src 'self'`）→ 再 `context.setOffline(true)` → 上传 AC1 文件完成解析/概览/洞察，断言成功（AC12）；Worker 发起的任何外部请求会被 `context.route` 与 CSP 双重拦截；
 7. 刷新/关闭重新打开为空白初始页（AC15）；
 8. 构建产物扫描：`dist/**/*.{html,js,css}` 无外部 `http(s)://` 资源引用；静态服务器仅响应 GET/HEAD（POST 返回 405）；`verify-deps.mjs` 通过。
 
@@ -141,7 +141,7 @@
   - 5 MB 档约 100k–150k 行 × 10 列（≤15 s）；
   - 18 MB 档约 400k 行 × 10 列、20 MB 档约 450k 行 × 10 列（≤60 s，≤45 s 理想；文件 ≤20 MiB）；
   - 长文本形态约 18 MiB（较少行数 + 长备注）**单独计时并报告**。
-- **测量**：生产构建 + Playwright Chromium；从文件选择确认到 `analysis-result`/洞察渲染完成；每档 3 次取中位数并记录 min/max；采集阶段 `timings`（guardMs/xlsxReadMs/parseSheetsMs/overviewMs/insightsMs）、主线程渲染耗时；CDP 采集页面+Worker `JSHeapUsedSize` 峰值与浏览器进程树 RSS 峰值；监听 `page.on('crash')`。
+- **测量**：生产构建 + Playwright Chromium；从文件选择确认到 `analysis-result`/洞察渲染完成；每档 3 次取中位数并记录 min/max；采集阶段 `timings`（arrayBufferMs/guardMs/xlsxReadMs/parseSheetsMs/overviewMs/insightsMs，P2-4）、主线程渲染耗时；页面 JS 堆经 CDP `Performance.getMetrics`、Worker JS 堆经 `Target.attachToTarget` + `Runtime.getHeapUsage` 采样合并为 `jsHeapPeakMB`，并采样浏览器进程树 RSS 峰值；监听 `page.on('crash')`。
 - **断言**：
   - 真实形态：5 MB ≤15 s；18/20 MB ≤60 s；**45–60 s 标记 `needsOptimization=true` 并在报告/验收中触发优化路径（不得静默通过）；>60 s 测试失败并提示必须暂停并同步 PM**；
   - 全程 `crashed=false`；`jsHeapPeakMB ≤ 1024`（初值，T7 校准后以校准值为准）；`browserRssPeakMB ≤ 2048`；解析前护栏未被合法夹具触发（元数据 `decompressedBytes < 200 MB`、`totalCells < 6,000,000`）；

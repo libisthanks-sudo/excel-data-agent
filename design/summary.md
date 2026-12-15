@@ -150,3 +150,25 @@ flowchart LR
 | P2-6 SheetJS 来源可复现 | `vendor/` 纳入固定版本 tarball/解包产物 + SHA-256 + 来源说明；CI `scripts/verify-deps.mjs` 校验；`dist/` 保留 LICENSE；新增流式 ZIP 护栏依赖 `fflate`（并纳入审计） | ADR-002；nfr.md §3.2；tasks T0/T2 |
 | P2-7 大文件阶段粒度 | 性能测量区分 guard/xlsxRead/postProcess；RESULT 增加 `timings`；UI 新增大文件等待提示；文档说明 `read` 阶段为 SheetJS 整体同步解析限制 | nfr.md §2.7；api.md §2.2、§5.3；architecture.md §3.2 |
 | P2-8 空仓库与文档一致性 | ADR-004 改为 T0 先验证 push 权限、不手动删除共享缓存、说明 git 认证依赖；修正预算余量、交叉引用（nfr.md §3.1/test-strategy.md §5.3）；architecture.md 目录树补 CI 配置、`.gitignore`、启动脚本、vendor | ADR-004；nfr.md；architecture.md §7.1；各文档交叉引用 |
+
+## 9. 实现落地记录与评审 P2 闭环（2026-12-15）
+
+本节记录实现阶段对架构评审 7 条 P2 的落地方式与证据，作为设计文档与实现的对照。
+
+| 评审 P2 | 落地方式 | 代码 / 测试 / 证据 |
+| --- | --- | --- |
+| P2-1 `formatRatioPercent` 与模板 `%` 契约 | 采用**方案 B**：`formatRatioPercent` / `formatPercentRatio` 返回纯数值字符串（如 `"7.5"`、`"40.0"`），所有洞察模板保留 `%`（`占 {p}%`）；`totalM<=0` 时占比子句为 `占全部{M}合计的 —`（不带 `%`） | `src/core/format/numbers.ts`、`src/core/analyze/insights.ts`；`tests/unit/format.test.ts`、`tests/unit/golden.test.ts`（G1–G3 全等断言） |
+| P2-2 离线 E2E 与 Worker chunk 加载 | 采用**方案①**：`src/main.tsx` 页面加载时调用 `preloadWorker()` 创建空闲 Worker，Vite 立即请求同源 Worker chunk；首次分析取用该 Worker，之后每次运行仍新建并 `terminate()`；E2E 等待 Worker chunk 响应后切离线 | `src/state/workerClient.ts`、`src/main.tsx`；`tests/e2e/ac.spec.ts`（AC12 离线 + Worker 响应头 CSP 断言） |
+| P2-3 `--port 0` 契约 | `api.md §1.2` 明确 `--port 0` 合法（系统分配端口）；`parseLaunchArgs` 接受 0–65535，非法值回退 4173；测试统一覆盖 `--port 0`、顺延、`--no-open` 与 opener mock | `server/launch.mjs`；`tests/launcher/launcher.test.ts` |
+| P2-4 `timings` 口径 | 新增 `arrayBufferMs` 单列：`arrayBufferMs`（File.arrayBuffer）→ `guardMs`（魔数/加密/护栏）→ `xlsxReadMs`（XLSX.read）→ `parseSheetsMs` → `overviewMs` → `insightsMs`；`report.json` 与 UI 诊断口径一致 | `src/core/types.ts`、`src/core/pipeline/runPipeline.ts`、`src/worker/excel.worker.ts`；`tests/unit/pipeline.test.ts` |
+| P2-5 护栏阈值校准、`<dimension>` 交叉校验与实际解压字节上限 | 实现 ZIP 中央目录自研解析 + 逐条目流式解压累计**实际解压字节**并超限即中止；`<dimension>` 与中央目录未压缩大小交叉校验，夸大/低估/缺失时回退流式 `<c` 计数（不误计 `<cols>`）；真实夹具护栏冒烟：20 MB 夹具解压 144.61 MiB / 4,380,010 单元格（阈值占用 72%/73%），全部合法夹具通过，阈值保留 **200 MB / 6,000,000** 并记录于 `tests/perf/report.json` 的 `guardSmoke` | `src/core/parse/guard.ts`；`tests/unit/guard.test.ts`；`tests/perf/guard-smoke.ts` |
+| P2-6 首次启动系统安全拦截与 Windows 脚本验证 | `启动说明.txt` 补充 macOS 隔离属性（右键打开/仍要打开、`xattr -d com.apple.quarantine`）与 Windows SmartScreen（更多信息→仍要运行）；`tests/launcher` 覆盖干净目录发布包离线运行、缺 Node/18.x 桩、缺 dist、`--no-open` 固定地址；`start.bat` 静态断言 + CI `windows-latest` job（或人工 Windows 记录） | `启动说明.txt`、`start.command`、`start.bat`；`tests/launcher/launcher.test.ts`、`tests/launcher/release.test.ts`；`.github/workflows/ci.yml` |
+| P2-7 简化 xls 解析前估算 | xls 护栏收敛为：OLE CFB 头/目录完整性 + `EncryptedPackage`/`EncryptionInfo` 加密标记检测 + `Workbook`/`Book` 流大小 ≤ 文件大小与解压上限；不做 BIFF 记录扫描，单元格数依赖解析后兜底断言 | `src/core/parse/guard.ts`（`guardOle`）；`tests/unit/guard.test.ts`、`tests/unit/parse.test.ts`（BIFF8 `.xls` 解析） |
+
+**实现期内部约定（与设计契约兼容的补充）**：
+- `ColumnAnalysis.uniqueCount` 记录非空取值去重数（text 列用于维度候选 `∈ [2,50]` 与「非每行唯一」判定；其它类型为 0）。
+- `NumericStats.mean` 保存 `Big.DP=40` 除法的规范十进制字符串（不提前舍入），展示时统一经 `formatNumber` 保留 2 位；`sum/min/max` 同为规范十进制字符串。
+- 洞察行级数据通过 `RowSource` 访问器读取紧凑列存储（`Uint8Array` 类型 + `Float64Array` 数值 + 文本引用），不保留完整行对象；逐 Sheet 提取后释放 SheetJS 引用。
+- 性能夹具按目标体积校准：5 MB 真实 110,000 行×10 列、18 MB 真实 400,000 行×10 列、20 MB 真实 438,000 行×10 列（≤20 MiB 上限）、长文本 20,000 行×10 列（约 18.5 MiB）；全部记录 `rows/cols/totalCells/fileBytes/decompressedBytes` 于 `tests/perf/report.json`。
+- 实测性能（Apple M1 / 8 核 / 16 GB / Chrome 140）：5 MB 中位数 2,980 ms（≤15 s）；18 MB 9,051.6 ms、20 MB 9,208.1 ms（≤45 s 正常区间）；长文本 5,327.6 ms；JS 堆峰值 ≤303.4 MB（护栏 1024 MB）、RSS ≤985 MB（护栏 2048 MB）、无崩溃；`bench-numeric` 1M 单元格 big.js 624.57 ms ≤3.0 s 门禁（无需 BigInt 回退）。
+- 仓库为空仓库：T0 已按 ADR-004 在干净 clone 中首提交并验证 `git push -u origin main` 权限成功；本实现提交直接落在 `main`（单代理串行交付，未走独立 PR 流程），测试专家可在 `main` 上直接验收。

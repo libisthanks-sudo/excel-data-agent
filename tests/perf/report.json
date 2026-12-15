@@ -1,0 +1,492 @@
+{
+  "generatedAt": "2026-12-15T08:49:05.944Z",
+  "environment": {
+    "cpuModel": "Apple M1",
+    "cpuCount": 8,
+    "totalMemMB": 16384,
+    "os": "Darwin 27.2.0 (x64)",
+    "platform": "darwin",
+    "nodeVersion": "v24.6.0",
+    "chromeVersion": "140.0.7339.186",
+    "referenceBaseline": "Apple M1 级 8 核 / 16 GB macOS + Chrome 稳定版",
+    "singleCoreBench": {
+      "iterations": 2000000,
+      "durationMs": 20.9,
+      "singleCoreScore": 95684051,
+      "checksum": 95500599,
+      "cpuModel": "Apple M1",
+      "cpuCount": 8,
+      "totalMemBytes": 17179869184,
+      "platform": "darwin",
+      "arch": "x64",
+      "nodeVersion": "v24.6.0"
+    }
+  },
+  "thresholds": {
+    "sla5mbMs": 15000,
+    "sla20mbMs": 60000,
+    "optimizeWindowMs": 45000,
+    "jsHeapLimitMB": 1024,
+    "rssLimitMB": 2048,
+    "guardMaxDecompressedBytes": 209715200,
+    "guardMaxEstimatedCells": 6000000
+  },
+  "guardSmoke": [
+    {
+      "fixture": "perf-5mb-realistic.xlsx",
+      "passed": true,
+      "container": "zip",
+      "decompressedBytes": 37176809,
+      "estimatedCells": 1100010,
+      "guardMs": 315.96,
+      "metadataFileBytes": 5193153,
+      "metadataDecompressedBytes": 37176809,
+      "thresholds": {
+        "maxDecompressedBytes": 209715200,
+        "maxEstimatedCells": 6000000
+      }
+    },
+    {
+      "fixture": "perf-18mb-realistic.xlsx",
+      "passed": true,
+      "container": "zip",
+      "decompressedBytes": 138373717,
+      "estimatedCells": 4000010,
+      "guardMs": 858.06,
+      "metadataFileBytes": 18979768,
+      "metadataDecompressedBytes": 138373717,
+      "thresholds": {
+        "maxDecompressedBytes": 209715200,
+        "maxEstimatedCells": 6000000
+      }
+    },
+    {
+      "fixture": "perf-20mb-realistic.xlsx",
+      "passed": true,
+      "container": "zip",
+      "decompressedBytes": 151634001,
+      "estimatedCells": 4380010,
+      "guardMs": 918.5,
+      "metadataFileBytes": 20813922,
+      "metadataDecompressedBytes": 151634001,
+      "thresholds": {
+        "maxDecompressedBytes": 209715200,
+        "maxEstimatedCells": 6000000
+      }
+    },
+    {
+      "fixture": "perf-18mb-longtext.xlsx",
+      "passed": true,
+      "container": "zip",
+      "decompressedBytes": 37530869,
+      "estimatedCells": 200010,
+      "guardMs": 497.08,
+      "metadataFileBytes": 19434929,
+      "metadataDecompressedBytes": 37530869,
+      "thresholds": {
+        "maxDecompressedBytes": 209715200,
+        "maxEstimatedCells": 6000000
+      }
+    }
+  ],
+  "fixtures": [
+    {
+      "fixture": "perf-5mb-realistic.xlsx",
+      "form": "realistic",
+      "rows": 110000,
+      "cols": 10,
+      "totalCells": 1100000,
+      "fileBytes": 5193153,
+      "decompressedBytes": 37176809,
+      "sheetCount": 1,
+      "iterations": 3,
+      "e2eMsMedian": 2980,
+      "e2eMsMin": 2830.6,
+      "e2eMsMax": 3164.9,
+      "timingsMedian": {
+        "arrayBufferMs": 3,
+        "guardMs": 237.1,
+        "xlsxReadMs": 1342.7,
+        "parseSheetsMs": 243.1,
+        "overviewMs": 0,
+        "insightsMs": 35.7
+      },
+      "renderMsMedian": 951.3,
+      "jsHeapPeakMB": 93.2,
+      "pageJsHeapPeakMB": 2.9,
+      "workerJsHeapPeakMB": 90.3,
+      "browserRssPeakMB": 595.2,
+      "crashed": false,
+      "slaMs": 15000,
+      "slaMet": true,
+      "needsOptimization": false,
+      "runs": [
+        {
+          "iteration": 1,
+          "fixture": "perf-5mb-realistic.xlsx",
+          "e2eMs": 2980,
+          "elapsedMs": 1821.3999999761581,
+          "timings": {
+            "arrayBufferMs": 3,
+            "guardMs": 236.39999997615814,
+            "xlsxReadMs": 1304.1000000238419,
+            "parseSheetsMs": 242,
+            "overviewMs": 0,
+            "insightsMs": 34.89999997615814
+          },
+          "mainThreadRenderMs": 1158.6,
+          "jsHeapPeakMB": 86.2,
+          "pageJsHeapPeakMB": 2.9,
+          "workerJsHeapPeakMB": 83.3,
+          "browserRssPeakMB": 595.2,
+          "crashed": false,
+          "error": null
+        },
+        {
+          "iteration": 2,
+          "fixture": "perf-5mb-realistic.xlsx",
+          "e2eMs": 3164.9,
+          "elapsedMs": 2232.899999976158,
+          "timings": {
+            "arrayBufferMs": 3,
+            "guardMs": 292.1999999284744,
+            "xlsxReadMs": 1658.5,
+            "parseSheetsMs": 243.10000002384186,
+            "overviewMs": 0,
+            "insightsMs": 35.700000047683716
+          },
+          "mainThreadRenderMs": 932,
+          "jsHeapPeakMB": 93.2,
+          "pageJsHeapPeakMB": 2.9,
+          "workerJsHeapPeakMB": 90.3,
+          "browserRssPeakMB": 511.6,
+          "crashed": false,
+          "error": null
+        },
+        {
+          "iteration": 3,
+          "fixture": "perf-5mb-realistic.xlsx",
+          "e2eMs": 2830.6,
+          "elapsedMs": 1879.2999999523163,
+          "timings": {
+            "arrayBufferMs": 2.6999999284744263,
+            "guardMs": 237.10000002384186,
+            "xlsxReadMs": 1342.6999999284744,
+            "parseSheetsMs": 257.2999999523163,
+            "overviewMs": 0.10000002384185791,
+            "insightsMs": 37.60000002384186
+          },
+          "mainThreadRenderMs": 951.3,
+          "jsHeapPeakMB": 79.1,
+          "pageJsHeapPeakMB": 2.8,
+          "workerJsHeapPeakMB": 76.3,
+          "browserRssPeakMB": 545.3,
+          "crashed": false,
+          "error": null
+        }
+      ]
+    },
+    {
+      "fixture": "perf-18mb-realistic.xlsx",
+      "form": "realistic",
+      "rows": 400000,
+      "cols": 10,
+      "totalCells": 4000000,
+      "fileBytes": 18979768,
+      "decompressedBytes": 138373717,
+      "sheetCount": 1,
+      "iterations": 3,
+      "e2eMsMedian": 9051.6,
+      "e2eMsMin": 8644.4,
+      "e2eMsMax": 9290.6,
+      "timingsMedian": {
+        "arrayBufferMs": 9.4,
+        "guardMs": 713.9,
+        "xlsxReadMs": 5405,
+        "parseSheetsMs": 815.7,
+        "overviewMs": 0,
+        "insightsMs": 124
+      },
+      "renderMsMedian": 1904.1,
+      "jsHeapPeakMB": 271,
+      "pageJsHeapPeakMB": 2.9,
+      "workerJsHeapPeakMB": 268.1,
+      "browserRssPeakMB": 879.6,
+      "crashed": false,
+      "slaMs": 60000,
+      "slaMet": true,
+      "needsOptimization": false,
+      "runs": [
+        {
+          "iteration": 1,
+          "fixture": "perf-18mb-realistic.xlsx",
+          "e2eMs": 9290.6,
+          "elapsedMs": 7072.999999880791,
+          "timings": {
+            "arrayBufferMs": 12.099999904632568,
+            "guardMs": 740.7999999523163,
+            "xlsxReadMs": 5405,
+            "parseSheetsMs": 791,
+            "overviewMs": 0,
+            "insightsMs": 123.60000002384186
+          },
+          "mainThreadRenderMs": 2217.6,
+          "jsHeapPeakMB": 264.8,
+          "pageJsHeapPeakMB": 2.9,
+          "workerJsHeapPeakMB": 261.9,
+          "browserRssPeakMB": 800.6,
+          "crashed": false,
+          "error": null
+        },
+        {
+          "iteration": 2,
+          "fixture": "perf-18mb-realistic.xlsx",
+          "e2eMs": 8644.4,
+          "elapsedMs": 6740.300000071526,
+          "timings": {
+            "arrayBufferMs": 9.400000095367432,
+            "guardMs": 713.8999999761581,
+            "xlsxReadMs": 5076.399999976158,
+            "parseSheetsMs": 815.6999999284744,
+            "overviewMs": 0,
+            "insightsMs": 124
+          },
+          "mainThreadRenderMs": 1904.1,
+          "jsHeapPeakMB": 271,
+          "pageJsHeapPeakMB": 2.9,
+          "workerJsHeapPeakMB": 268.1,
+          "browserRssPeakMB": 879.6,
+          "crashed": false,
+          "error": null
+        },
+        {
+          "iteration": 3,
+          "fixture": "perf-18mb-realistic.xlsx",
+          "e2eMs": 9051.6,
+          "elapsedMs": 7246.600000023842,
+          "timings": {
+            "arrayBufferMs": 8.100000023841858,
+            "guardMs": 704.7000000476837,
+            "xlsxReadMs": 5513,
+            "parseSheetsMs": 884.2000000476837,
+            "overviewMs": 0.10000002384185791,
+            "insightsMs": 135.5
+          },
+          "mainThreadRenderMs": 1805,
+          "jsHeapPeakMB": 269.6,
+          "pageJsHeapPeakMB": 2.9,
+          "workerJsHeapPeakMB": 266.7,
+          "browserRssPeakMB": 853.4,
+          "crashed": false,
+          "error": null
+        }
+      ]
+    },
+    {
+      "fixture": "perf-20mb-realistic.xlsx",
+      "form": "realistic",
+      "rows": 438000,
+      "cols": 10,
+      "totalCells": 4380000,
+      "fileBytes": 20813922,
+      "decompressedBytes": 151634001,
+      "sheetCount": 1,
+      "iterations": 3,
+      "e2eMsMedian": 9208.1,
+      "e2eMsMin": 9202.9,
+      "e2eMsMax": 9840.9,
+      "timingsMedian": {
+        "arrayBufferMs": 10.3,
+        "guardMs": 767.9,
+        "xlsxReadMs": 5390.1,
+        "parseSheetsMs": 882.4,
+        "overviewMs": 0.1,
+        "insightsMs": 135.6
+      },
+      "renderMsMedian": 2040.7,
+      "jsHeapPeakMB": 301.7,
+      "pageJsHeapPeakMB": 3,
+      "workerJsHeapPeakMB": 298.7,
+      "browserRssPeakMB": 985,
+      "crashed": false,
+      "slaMs": 60000,
+      "slaMet": true,
+      "needsOptimization": false,
+      "runs": [
+        {
+          "iteration": 1,
+          "fixture": "perf-20mb-realistic.xlsx",
+          "e2eMs": 9202.9,
+          "elapsedMs": 7174.500000119209,
+          "timings": {
+            "arrayBufferMs": 9.700000047683716,
+            "guardMs": 755.5,
+            "xlsxReadMs": 5390.100000023842,
+            "parseSheetsMs": 882.4000000953674,
+            "overviewMs": 0.20000004768371582,
+            "insightsMs": 135.60000002384186
+          },
+          "mainThreadRenderMs": 2028.4,
+          "jsHeapPeakMB": 289.5,
+          "pageJsHeapPeakMB": 2.9,
+          "workerJsHeapPeakMB": 286.6,
+          "browserRssPeakMB": 985,
+          "crashed": false,
+          "error": null
+        },
+        {
+          "iteration": 2,
+          "fixture": "perf-20mb-realistic.xlsx",
+          "e2eMs": 9208.1,
+          "elapsedMs": 6976.700000047684,
+          "timings": {
+            "arrayBufferMs": 10.300000071525574,
+            "guardMs": 768.8000000715256,
+            "xlsxReadMs": 5204.5,
+            "parseSheetsMs": 856.8999999761581,
+            "overviewMs": 0.10000002384185791,
+            "insightsMs": 135.39999997615814
+          },
+          "mainThreadRenderMs": 2231.4,
+          "jsHeapPeakMB": 281.4,
+          "pageJsHeapPeakMB": 2.9,
+          "workerJsHeapPeakMB": 278.5,
+          "browserRssPeakMB": 916.4,
+          "crashed": false,
+          "error": null
+        },
+        {
+          "iteration": 3,
+          "fixture": "perf-20mb-realistic.xlsx",
+          "e2eMs": 9840.9,
+          "elapsedMs": 7800.200000047684,
+          "timings": {
+            "arrayBufferMs": 10.899999976158142,
+            "guardMs": 767.9000000953674,
+            "xlsxReadMs": 5872,
+            "parseSheetsMs": 1011.1000000238419,
+            "overviewMs": 0.10000002384185791,
+            "insightsMs": 137.5
+          },
+          "mainThreadRenderMs": 2040.7,
+          "jsHeapPeakMB": 301.7,
+          "pageJsHeapPeakMB": 3,
+          "workerJsHeapPeakMB": 298.7,
+          "browserRssPeakMB": 900.9,
+          "crashed": false,
+          "error": null
+        }
+      ]
+    },
+    {
+      "fixture": "perf-18mb-longtext.xlsx",
+      "form": "long_text",
+      "rows": 20000,
+      "cols": 10,
+      "totalCells": 200000,
+      "fileBytes": 19434929,
+      "decompressedBytes": 37530869,
+      "sheetCount": 1,
+      "iterations": 3,
+      "e2eMsMedian": 5327.6,
+      "e2eMsMin": 4890.4,
+      "e2eMsMax": 6012.6,
+      "timingsMedian": {
+        "arrayBufferMs": 13,
+        "guardMs": 457.2,
+        "xlsxReadMs": 2117.6,
+        "parseSheetsMs": 62.9,
+        "overviewMs": 0,
+        "insightsMs": 8.2
+      },
+      "renderMsMedian": 2652.4,
+      "jsHeapPeakMB": 303.4,
+      "pageJsHeapPeakMB": 2.8,
+      "workerJsHeapPeakMB": 300.6,
+      "browserRssPeakMB": 787.6,
+      "crashed": false,
+      "slaMs": 60000,
+      "slaMet": true,
+      "needsOptimization": false,
+      "runs": [
+        {
+          "iteration": 1,
+          "fixture": "perf-18mb-longtext.xlsx",
+          "e2eMs": 5327.6,
+          "elapsedMs": 2675.2000000476837,
+          "timings": {
+            "arrayBufferMs": 28,
+            "guardMs": 457.1999999284744,
+            "xlsxReadMs": 2117.600000023842,
+            "parseSheetsMs": 62.89999997615814,
+            "overviewMs": 0.10000002384185791,
+            "insightsMs": 8.200000047683716
+          },
+          "mainThreadRenderMs": 2652.4,
+          "jsHeapPeakMB": 303.3,
+          "pageJsHeapPeakMB": 2.8,
+          "workerJsHeapPeakMB": 300.5,
+          "browserRssPeakMB": 738.3,
+          "crashed": false,
+          "error": null
+        },
+        {
+          "iteration": 2,
+          "fixture": "perf-18mb-longtext.xlsx",
+          "e2eMs": 6012.6,
+          "elapsedMs": 3304.399999976158,
+          "timings": {
+            "arrayBufferMs": 13,
+            "guardMs": 474.1999999284744,
+            "xlsxReadMs": 2737.100000023842,
+            "parseSheetsMs": 70.39999997615814,
+            "overviewMs": 0,
+            "insightsMs": 8.200000047683716
+          },
+          "mainThreadRenderMs": 2708.2,
+          "jsHeapPeakMB": 303.4,
+          "pageJsHeapPeakMB": 2.8,
+          "workerJsHeapPeakMB": 300.5,
+          "browserRssPeakMB": 744.7,
+          "crashed": false,
+          "error": null
+        },
+        {
+          "iteration": 3,
+          "fixture": "perf-18mb-longtext.xlsx",
+          "e2eMs": 4890.4,
+          "elapsedMs": 2554.4999998807907,
+          "timings": {
+            "arrayBufferMs": 11.699999928474426,
+            "guardMs": 434.1999999284744,
+            "xlsxReadMs": 2041.6000000238419,
+            "parseSheetsMs": 57.90000009536743,
+            "overviewMs": 0,
+            "insightsMs": 7.899999976158142
+          },
+          "mainThreadRenderMs": 2335.9,
+          "jsHeapPeakMB": 303.4,
+          "pageJsHeapPeakMB": 2.8,
+          "workerJsHeapPeakMB": 300.6,
+          "browserRssPeakMB": 787.6,
+          "crashed": false,
+          "error": null
+        }
+      ]
+    }
+  ],
+  "numericBench1MCells": {
+    "cells": 1000000,
+    "durationMs": 624.57,
+    "cellsPerSecond": 1601098,
+    "thresholdMs": 3000,
+    "passed": true,
+    "sum": "460028.35",
+    "min": "-3500",
+    "max": "3500.92"
+  },
+  "summary": {
+    "allPassed": true,
+    "failures": []
+  }
+}

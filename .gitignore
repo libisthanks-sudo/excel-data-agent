@@ -8,3 +8,4 @@ tests/fixtures/generated/
 tests/perf/generated/
 *.log
 .DS_Store
+tests/.tmp-*

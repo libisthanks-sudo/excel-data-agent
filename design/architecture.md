@@ -108,8 +108,8 @@ sequenceDiagram
     UI->>UI: 保存 File（内存）、启动 90s 计时器、state=processing
     UI->>W: ANALYZE {runId, file, options:{headerRow:1}}
     W->>P: PHASE read start
-    P->>P: arrayBuffer() → 魔数/加密检测 → 解析前护栏（解压体积/单元格估算，超限即 ERROR）
-    P->>P: SheetJS 读取工作簿（timings.guardMs / xlsxReadMs）
+    P->>P: arrayBuffer()（timings.arrayBufferMs）→ 魔数/加密检测 → 解析前护栏（流式实际解压字节/单元格估算，超限即 ERROR；guardMs）
+    P->>P: SheetJS 读取工作簿（timings.xlsxReadMs）
     P->>W: PHASE read end
     loop 每个 Sheet（i=1..y）
       W->>P: PHASE parse_sheet(i/y) start
@@ -141,7 +141,7 @@ sequenceDiagram
    - **xlsx 估算**（不完整解压整个工作簿）：
      - 用 `fflate` 读取 ZIP 中央目录，累加所有条目的未压缩大小 → `decompressedBytes`；超过 `MAX_DECOMPRESSED_BYTES`（初值 200 MB）→ `FILE_TOO_COMPLEX`；
      - 对 `xl/worksheets/sheet*.xml` 流式解压：先尝试读取开头的 `<dimension ref="...">` 计算行列范围估算单元格数；若无 `<dimension>` 或不可靠，则流式计数 `<c` 起始标签并在超过上限时立即停止；估算 `estimatedCells > MAX_ESTIMATED_CELLS`（初值 6,000,000）→ `FILE_TOO_COMPLEX`。流式读取仅保留小块缓冲，不把整份 XML 解压到内存。
-   - **xls 估算**：解析 OLE 目录获取 `Workbook`/`Book` 流大小；扫描 BIFF 记录头，读取各 Sheet 的 `DIMENSIONS`/行记录边界估算行列与单元格数；流大小或估算单元格超限 → `FILE_TOO_COMPLEX`。OLE/BIFF 解析失败/异常按 `CORRUPT_FILE` 处理。
+   - **xls 校验（P2-7 简化）**：解析 OLE CFB 头/目录链完整性，检测 `EncryptedPackage`/`EncryptionInfo` 加密标记 → `ENCRYPTED_FILE`；定位 `Workbook`/`Book` 流，校验流大小 ≤ 文件大小与解压上限（超限 → `FILE_TOO_COMPLEX`）；不做 BIFF 记录扫描，单元格数依赖解析后兜底断言。OLE 结构损坏 → `CORRUPT_FILE`。
    - **解析后兜底断言**：实际解析得到的工作表总单元格数若仍超过 `MAX_ESTIMATED_CELLS` → `FILE_TOO_COMPLEX`（正常情况下解析前已拦截）。
    - 阈值（A9）定义为集中常量并在 T7 用真实行列规模的 18–20 MB 夹具实测峰值内存后校准，记录于 `tests/perf/report.json` 与 nfr.md §2.5；标准是「合法 20 MB 销售表不误杀、超限/畸形文件不触发 OOM」。
 3. 通过护栏后进入 `read` 阶段读取工作簿；工作簿 0 个 Sheet → `EMPTY_WORKBOOK`。每个 Sheet 提取后仅保留列级统计与行级 D/M 所需的最小值，**解析完成后释放 SheetJS 工作表引用与原始格网**，控制内存峰值。
@@ -153,7 +153,9 @@ sequenceDiagram
 
 **大文件等待说明（P2-7）**：SheetJS `XLSX.read` 为一次性同步解析整本工作簿，`read` 阶段无法在库内部再细分进度；因此：
 - `read` 阶段期间持续显示「读取文件」进行中状态；UI 在阶段区补充等待提示文案：「文件越大处理时间越长，请耐心等待（最长等待 90 秒）；若超时可重试或拆分文件」。
-- `read` 阶段内部在开发/性能报告中拆分为 `guardMs`、`xlsxReadMs` 分别计量；`parse_sheet` 等后续统计阶段按 Sheet 上报进度并让出事件循环。
+- `read` 阶段内部在开发/性能报告中拆分为 `arrayBufferMs`、`guardMs`、`xlsxReadMs` 分别计量（P2-4）；`parse_sheet` 等后续统计阶段按 Sheet 上报进度并让出事件循环。
+
+**Worker chunk 预加载（评审 P2-2）**：`src/main.tsx` 在页面加载时调用 `preloadWorker()` 创建一个空闲 Worker（不发送消息），Vite 随页面加载立即请求同源 Worker chunk；首次分析取用该空闲 Worker，之后每次运行仍创建新 Worker 并在结束/失败/超时/重置时 `terminate()`。这样「页面加载完成后切换离线」的 AC12 验证无需任何离线后的网络请求，同时保持每次运行独立 Worker 的内存清理语义。
 
 ### 3.3 表头行重新解析
 

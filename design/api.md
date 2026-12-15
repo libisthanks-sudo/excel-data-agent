@@ -24,14 +24,15 @@ X-Content-Type-Options: nosniff
 Referrer-Policy: no-referrer
 X-Frame-Options: DENY
 ```
-- 生产构建禁止内联脚本/内联样式（如 Vite 产物包含内联 modulepreload 脚本，通过构建配置关闭或使用 CSP hash，验收阶段以浏览器无 CSP 违规为准）。
+- 生产构建禁止内联脚本/内联样式（Vite `modulePreload.polyfill=false`，构建产物无内联脚本/样式，验收以浏览器无 CSP 违规为准）。
+- **Worker chunk 预加载（评审 P2-2 方案①）**：`main.tsx` 在页面加载时创建并保活一个空闲 Worker（`preloadWorker()`），Vite 随即请求同源 Worker chunk；首次运行取用该 Worker，之后每次运行仍新建独立 Worker 并在结束/失败/超时/重置时 `terminate()`。因此「页面加载完成后切换离线」的 AC12 流程中 Worker 脚本已加载，不依赖离线后的新网络请求。
 - `connect-src 'none'` 阻断一切 `fetch`/XHR/WebSocket/EventSource/`sendBeacon`/字体外链；E2E 显式断言 Worker 脚本响应头包含该 CSP，并通过 `context.route` 确认 Worker 无网络请求。
 
 ### 1.2 启动器（`server/launch.mjs`，零第三方依赖）
 
 | 参数 | 默认 | 语义 |
 | --- | --- | --- |
-| `--port <n>` | `4173` | 期望起始端口（1–65535）；被占用自动顺延（`n+1`…`n+50`），仍占用则由系统分配可用端口（port 0） |
+| `--port <n>` | `4173` | 期望起始端口（0–65535）：**`0` 合法，表示直接由系统分配可用端口**（评审 P2-3）；`1–65535` 被占用时自动顺延（`n+1`…`n+50`），仍占用则由系统分配可用端口；非法值（非整数/超范围）回退默认 `4173` 并打印提示 |
 | `--no-open` | 关 | 不自动打开浏览器（固定地址/服务模式与自动化测试使用） |
 | `PORT`（环境变量，可选） | — | 未传 `--port` 时的起始端口；非法值回退 4173 |
 | 其他参数 | — | 忽略并打印用法提示 |
@@ -91,10 +92,11 @@ type WorkerEvent =
       analysis: WorkbookAnalysis;
       elapsedMs: number;         // Worker 内管线总耗时（不含文件选择前的时间）
       timings: {                 // 阶段耗时拆分（ms），用于性能报告与开发诊断，不展示在 UI
-        guardMs: number;         // 魔数/加密/解析前护栏（ZIP/OLE 元数据与估算）
-        xlsxReadMs: number;      // SheetJS 读取（含 arrayBuffer）
-        parseSheetsMs: number;   // 各 Sheet 提取/分类（累计）
-        overviewMs: number;      // 概览组装与类型/统计
+        arrayBufferMs: number;   // File.arrayBuffer() 读取字节（评审 P2-4 单列，避免与 guard/read 重复或遗漏）
+        guardMs: number;         // 魔数/加密/解析前护栏（ZIP/OLE 元数据与估算、实际解压字节累计）
+        xlsxReadMs: number;      // SheetJS XLSX.read（不含 arrayBuffer 与 guard）
+        parseSheetsMs: number;   // 各 Sheet 提取/分类/类型/统计（累计）
+        overviewMs: number;      // 概览组装
         insightsMs: number;      // M/D 选择与洞察生成
       };
     }
@@ -174,7 +176,7 @@ export function generateInsights(input: {
   sheetName: string; sheetIndex: number;
   dataRowCount: number; headerRow: number; status: 'has_data' | 'no_data';
   columns: ColumnAnalysis[];
-  rows: AnalyzedRow[];           // Row 级 D/M 取值（内存内部）
+  rows: RowSource;               // Row 级 D/M 取值访问器（基于紧凑列存储，避免保留完整行对象）
   metric: MetricSelection | null;
   dimensions: DimensionSelection;
 }): { insights: Insight[]; insightStatus: SheetAnalysis['insightStatus'] };
@@ -184,13 +186,14 @@ export function analyzeWorkbook(parsed: ParsedWorkbook, options: { headerRow: nu
 
 // src/core/format/numbers.ts
 export function formatNumber(value: BigSource): string;                  // 2 位小数 + 千分位，ROUND_HALF_UP
-export function formatRatioPercent(ratio: Ratio): string;                // Big 计算 ×100，1 位小数 + %，ROUND_HALF_UP
+export function formatRatioPercent(ratio: Ratio): string;                // Big 计算 ×100，1 位小数，返回纯数值字符串（不含 %）；ROUND_HALF_UP（P2-1 方案 B）
+export function formatPercentRatio(numerator: BigSource, denominator: BigSource): string; // 分组占比（分子/分母可为小数合计），返回纯数值字符串
 export function formatCount(n: number): string;                          // 整数
 ```
 
 - 所有模块抛出的预期错误统一为 `AppError`（含 `ErrorCode` 与用户文案）；管线边界捕获并序列化为 `SerializedError`。
 - `generateInsights` 的文本模板与 `data-model.md §5` 一一对应，是**唯一**产出洞察文本的位置；测试直接对 `text` 做黄金断言。
-- 比例参数一律为 `Ratio`，禁止调用方传入浮点比值。
+- 比例参数一律为 `Ratio`（或经 `formatPercentRatio` 传入十进制合计值），禁止调用方传入浮点比值；`formatRatioPercent` / `formatPercentRatio` 返回**纯数值字符串**（如 `"7.5"`），洞察模板保留 `%`（P2-1 方案 B：`占 {p}%`）。
 
 ## 5. UI 交互与状态契约（`src/state/analysisReducer.ts`）
 
@@ -268,7 +271,7 @@ interface PhaseState {
 | 类型 | 规则 | 示例 |
 | --- | --- | --- |
 | 金额 / 统计值（合计、均值、最小、最大、分组合计） | 2 位小数 + 千分位，`ROUND_HALF_UP` | `1,280,500.00`、`3,940.00`、`-1,234.50` |
-| 百分比（占比、缺失率、Top3 占比） | 由 `Ratio` 经 Big 计算 ×100 后 1 位小数 + `%` | `32.5%`、`5.0%`、`7.5%` |
+| 百分比（占比、缺失率、Top3 占比） | 由 `Ratio` 经 Big 计算 ×100 后 1 位小数；`formatRatioPercent` 返回纯数值，模板拼接 `%` | `32.5%`、`5.0%`、`7.5%` |
 | 计数（行数、缺失行数、非数值数、参与统计行数） | 整数，无小数位 | `1000`、`50`、`10` |
 | 占比分母（M 合计）≤0（洞察 1/3c） | `占全部 {M} 合计的 —`（`—` 后不带 `%`，A7） | `…合计的 — —— 区域分组对比` |
 

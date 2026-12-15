@@ -58,11 +58,12 @@ interface ColumnAnalysis {
   missingRate: Ratio | null;     // {numerator: missingCount, denominator: dataRowCount}；no_data 时为 null
   numeric: NumericStats | null;  // type === 'numeric' 时存在
   topValues: TopValue[] | null;  // type === 'text' 时存在（≤3）
+  uniqueCount: number;           // 非空取值去重数量（text 列精确计数；维度候选判定 uniqueCount ∈ [2,50] 使用；其它类型为 0）
 }
 
 interface NumericStats {
   sum: string;                   // 十进制字符串
-  mean: string;                  // 十进制字符串（由合计 ÷ 参与行数，在 Big.DP≥20 下计算）
+  mean: string;                  // 规范十进制字符串（由合计 ÷ 参与行数在 Big.DP=40 下计算，不提前舍入；展示经 formatNumber 保留 2 位）
   min: string;
   max: string;
   participatingRows: number;     // 有效数值单元格数
@@ -132,7 +133,8 @@ interface SerializedError {
 - `selectDimensions(columns) → DimensionSelection`
 - `generateInsights(sheet, metric, dimensions) → { insights, insightStatus }`
 - `assignDisplayNames(columns) → ColumnAnalysis[]`（§4.5）
-- `formatNumber / formatCount / formatRatioPercent`（`src/core/format/numbers.ts`）
+- `formatNumber / formatCount / formatRatioPercent / formatPercentRatio`（`src/core/format/numbers.ts`）
+- 洞察行级访问器 `RowSource { rowCount; getNumeric(row, col); getText(row, col) }`（基于 `RawSheet` 紧凑列存储，避免保留完整行对象）
 
 ## 2. 全局不变量（单测必须断言）
 
@@ -160,8 +162,8 @@ interface SerializedError {
    - `PK\x03\x04` → ZIP（xlsx）；`D0 CF 11 E0 A1 B1 1A E1` → OLE CFB（xls，或加密 xlsx 容器）；其他 → `UNSUPPORTED_FILE_TYPE` / `CORRUPT_FILE`；
    - OLE 目录检测到 `EncryptedPackage` / `EncryptionInfo` 等加密标记（或 SheetJS 已知加密错误签名）→ `ENCRYPTED_FILE`。
 3. **解析前护栏（必须在调用 `XLSX.read` 之前完成）**：
-   - **xlsx**：用 `fflate` 读取 ZIP 中央目录，汇总所有条目未压缩大小 `decompressedBytes`；同时流式解压 `xl/worksheets/sheet*.xml`，读取开头 `<dimension ref="...">` 估算行列/单元格数；若无 `<dimension>` 或明显不可靠，则流式计数 `<c` 起始标签并在达到上限后立即中止。`decompressedBytes > MAX_DECOMPRESSED_BYTES`（A9 初值 200 MB）或 `estimatedCells > MAX_ESTIMATED_CELLS`（A9 初值 6,000,000）→ `FILE_TOO_COMPLEX`。流式检查只保留小块缓冲，不把整份 XML 驻留内存。
-   - **xls**：解析 OLE CFB 目录定位 `Workbook`/`Book` 流，检查流大小并扫描 BIFF 记录头（`DIMENSIONS`/行记录边界）估算单元格总数；流大小或估算值超同一上限 → `FILE_TOO_COMPLEX`；OLE/BIFF 结构损坏 → `CORRUPT_FILE`。
+   - **xlsx**：自研 ZIP 中央目录解析器（校验 EOCD/条目签名/边界，ZIP64 视为 `FILE_TOO_COMPLEX`/`CORRUPT_FILE`，加密标志位 → `ENCRYPTED_FILE`）汇总声明未压缩大小 upfront 超限即拒绝；随后**逐条目流式解压**（`fflate` `Inflate`，不保留完整内容），累计**实际解压字节数**并在超过 `MAX_DECOMPRESSED_BYTES` 时立即中止（不只信任中央目录声明值）。对 `xl/worksheets/sheet*.xml` 读取开头 `<dimension ref="...">` 估算单元格数，并与该条目中央目录声明的未压缩大小**交叉校验**（XML 体积不足以容纳声明单元格 → 视为夸大；XML 远大于 dimension 可容纳 → 视为低估）；缺失或不可靠时流式计数 `<c` 起始标签（不误计 `<cols>`/`<col>`）并在达到上限后立即中止。`estimatedCells > MAX_ESTIMATED_CELLS`（A9 初值 6,000,000）→ `FILE_TOO_COMPLEX`。流式检查只保留小块缓冲，不把整份 XML 驻留内存。
+   - **xls（P2-7 简化）**：解析 OLE CFB 头与目录（校验 sector/FAT/DIFAT 与目录链完整性），检测 `EncryptedPackage`/`EncryptionInfo` 加密标记 → `ENCRYPTED_FILE`；定位 `Workbook`/`Book` 流并校验流大小 ≤ 文件大小与解压上限（`.xls` 未压缩且 ≤20 MB，不存在解压炸弹；不做 BIFF 记录扫描，单元格数依赖解析后兜底断言）；OLE 结构损坏 → `CORRUPT_FILE`。
    - 阈值初值与校准：A9 定义为集中常量，T7 使用真实行列规模的 18–20 MB 夹具实测峰值内存后校准并回填 nfr.md §2.5 与 `report.json`；准则：合法 20 MB 销售表不被误杀，超限/畸形文件在 `XLSX.read` 前被拦截、不触发 OOM。
 4. **工作簿读取**：护栏通过后，使用 SheetJS（`xlsx` ≥0.20.2，来源为仓库 `vendor/`，见 ADR-002）以 `{ type: 'array', dense: true, cellDates: false, cellNF: true, cellText: false, raw: true }` 读取；只读取单元格**缓存值**，不计算公式、不执行宏、不读取外部链接。工作簿 0 个 Sheet → `EMPTY_WORKBOOK`。
 5. **解析后兜底与内存释放**：实际解析得到的总单元格数再次与 `MAX_ESTIMATED_CELLS` 比较（超限 → `FILE_TOO_COMPLEX`，正常不应触发）；逐 Sheet 提取后立即释放工作表引用与原始格网，不长期持有整本 workbook 的完整 cell 对象。
@@ -265,7 +267,7 @@ else:                                       type = 'text'
 
 - 统一使用 `big.js` + `Big.RM = Big.roundHalfUp`（四舍五入，对绝对值远离零方向进位；例如 `1.005 → 1.01`、`-1.005 → -1.01`），中间计算不提前舍入，展示时才舍入。
 - **数值/金额（合计、均值、最小、最大、分组合计）**：保留 2 位小数，千分位逗号分组（`1,280,500.00`；`-1,234.50`）。
-- **百分比（`formatRatioPercent(ratio: Ratio)`）**：`Big(numerator).times(100).div(denominator)` 后按 `ROUND_HALF_UP` 保留 1 位小数并加 `%`（如 `3/40 → 7.5%`、`7/200 → 3.5%`）；禁止先用 JS 浮点除法再乘 100 舍入。
+- **百分比（`formatRatioPercent(ratio: Ratio)`，P2-1 方案 B）**：`Big(numerator).times(100).div(denominator)` 后按 `ROUND_HALF_UP` 保留 1 位小数并返回**纯数值字符串**（如 `3/40 → "7.5"`、`7/200 → "3.5"`），**不含 `%`**；所有洞察模板在占位符后自行写 `%`（`占 {p}%`），避免出现 `%%`。分组占比（合计/合计）由 `formatPercentRatio(numerator, denominator)` 返回同样风格的纯数值字符串。禁止先用 JS 浮点除法再乘 100 舍入。
 - **计数**（行数、缺失行数、非数值个数、参与行数）：整数，不加小数位（按 PRD 示例 `1000` 不加逗号）。
 - 输入为规范十进制字符串、`Ratio` 或 `Big`；禁止把 `NaN`、`Infinity`、`undefined` 渲染到界面（异常由解析/校验层拦截）。
 - **占比分母 ≤0 的专用规则**：当 `totalM <= 0` 时，洞察 1/3c 的占比子句固定为 `占全部 {M列显示名} 合计的 —`（`—` 后**不带 `%`**，见 §5.1）；不得出现 `NaN`、`Infinity`、`-0.0%` 或 `—%`。

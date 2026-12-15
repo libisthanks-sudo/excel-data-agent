@@ -1,0 +1,4206 @@
+{
+  "golden-g1.xlsx": {
+    "sheets": [
+      {
+        "sheetName": "样例G1",
+        "status": "has_data",
+        "headerRow": 1,
+        "dataRowCount": 10,
+        "skippedUnnamedEmptyCols": 0,
+        "columns": [
+          {
+            "index": 0,
+            "name": "区域",
+            "displayName": "区域",
+            "type": "text",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 8,
+            "missingCount": 2,
+            "missingRate": {
+              "numerator": 2,
+              "denominator": 10
+            },
+            "numeric": null,
+            "topValues": [
+              {
+                "value": "华东",
+                "count": 3,
+                "ratio": {
+                  "numerator": 3,
+                  "denominator": 8
+                }
+              },
+              {
+                "value": "华北",
+                "count": 3,
+                "ratio": {
+                  "numerator": 3,
+                  "denominator": 8
+                }
+              },
+              {
+                "value": "华南",
+                "count": 2,
+                "ratio": {
+                  "numerator": 2,
+                  "denominator": 8
+                }
+              }
+            ]
+          },
+          {
+            "index": 1,
+            "name": "销量",
+            "displayName": "销量",
+            "type": "numeric",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 5,
+            "missingCount": 5,
+            "missingRate": {
+              "numerator": 5,
+              "denominator": 10
+            },
+            "numeric": {
+              "sum": "100",
+              "mean": "25",
+              "min": "10",
+              "max": "40",
+              "participatingRows": 4,
+              "nonNumericCount": 1,
+              "nonNumericExamples": [
+                "N/A"
+              ]
+            },
+            "topValues": null
+          },
+          {
+            "index": 2,
+            "name": "销售额",
+            "displayName": "销售额",
+            "type": "numeric",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 10,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 10
+            },
+            "numeric": {
+              "sum": "750",
+              "mean": "75",
+              "min": "20",
+              "max": "100",
+              "participatingRows": 10,
+              "nonNumericCount": 0,
+              "nonNumericExamples": []
+            },
+            "topValues": null
+          },
+          {
+            "index": 3,
+            "name": "成本",
+            "displayName": "成本",
+            "type": "numeric",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 10,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 10
+            },
+            "numeric": {
+              "sum": "450",
+              "mean": "45",
+              "min": "12",
+              "max": "60",
+              "participatingRows": 10,
+              "nonNumericCount": 0,
+              "nonNumericExamples": []
+            },
+            "topValues": null
+          },
+          {
+            "index": 4,
+            "name": "备注",
+            "displayName": "备注",
+            "type": "text",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 10,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 10
+            },
+            "numeric": null,
+            "topValues": [
+              {
+                "value": "备注1",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 10
+                }
+              },
+              {
+                "value": "备注2",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 10
+                }
+              },
+              {
+                "value": "备注3",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 10
+                }
+              }
+            ]
+          }
+        ],
+        "metric": {
+          "columnName": "销售额",
+          "displayName": "销售额",
+          "reason": "keyword"
+        },
+        "dimensions": {
+          "d1": "区域",
+          "d2": null
+        },
+        "warnings": [
+          "MISSING_RATE_HIGH",
+          "MIXED_NON_NUMERIC"
+        ],
+        "insights": [
+          "[样例G1] 区域：按销售额合计最高的是「华东」，销售额合计 300.00，占全部销售额合计的 40.0% —— 区域分组对比",
+          "[样例G1] 销售额：整体合计 750.00，均值 75.00，参与统计 10 行 —— 整体规模",
+          "[样例G1] 销量：缺失 5 行，占 50.0%（总 10 行）—— 数据完整性需关注"
+        ],
+        "insightKinds": [
+          "best_group",
+          "overall_scale",
+          "missing_quality"
+        ]
+      }
+    ]
+  },
+  "golden-g2.xlsx": {
+    "sheets": [
+      {
+        "sheetName": "样例G2",
+        "status": "has_data",
+        "headerRow": 1,
+        "dataRowCount": 20,
+        "skippedUnnamedEmptyCols": 0,
+        "columns": [
+          {
+            "index": 0,
+            "name": "区域",
+            "displayName": "区域",
+            "type": "text",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 20,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 20
+            },
+            "numeric": null,
+            "topValues": [
+              {
+                "value": "华东",
+                "count": 10,
+                "ratio": {
+                  "numerator": 10,
+                  "denominator": 20
+                }
+              },
+              {
+                "value": "华北",
+                "count": 10,
+                "ratio": {
+                  "numerator": 10,
+                  "denominator": 20
+                }
+              }
+            ]
+          },
+          {
+            "index": 1,
+            "name": "销售额",
+            "displayName": "销售额",
+            "type": "numeric",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 20,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 20
+            },
+            "numeric": {
+              "sum": "200",
+              "mean": "10",
+              "min": "10",
+              "max": "10",
+              "participatingRows": 20,
+              "nonNumericCount": 0,
+              "nonNumericExamples": []
+            },
+            "topValues": null
+          },
+          {
+            "index": 2,
+            "name": "备注",
+            "displayName": "备注",
+            "type": "text",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 19,
+            "missingCount": 1,
+            "missingRate": {
+              "numerator": 1,
+              "denominator": 20
+            },
+            "numeric": null,
+            "topValues": [
+              {
+                "value": "备注1",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 19
+                }
+              },
+              {
+                "value": "备注2",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 19
+                }
+              },
+              {
+                "value": "备注3",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 19
+                }
+              }
+            ]
+          }
+        ],
+        "metric": {
+          "columnName": "销售额",
+          "displayName": "销售额",
+          "reason": "keyword"
+        },
+        "dimensions": {
+          "d1": "区域",
+          "d2": null
+        },
+        "warnings": [],
+        "insights": [
+          "[样例G2] 区域：按销售额合计最高的是「华东」，销售额合计 100.00，占全部销售额合计的 50.0% —— 区域分组对比",
+          "[样例G2] 销售额：整体合计 200.00，均值 10.00，参与统计 20 行 —— 整体规模",
+          "[样例G2] 备注：缺失 1 行，占 5.0%（总 20 行）—— 数据完整性需关注"
+        ],
+        "insightKinds": [
+          "best_group",
+          "overall_scale",
+          "missing_quality"
+        ]
+      }
+    ]
+  },
+  "golden-g3.xlsx": {
+    "sheets": [
+      {
+        "sheetName": "退货明细",
+        "status": "has_data",
+        "headerRow": 1,
+        "dataRowCount": 5,
+        "skippedUnnamedEmptyCols": 0,
+        "columns": [
+          {
+            "index": 0,
+            "name": "区域",
+            "displayName": "区域",
+            "type": "text",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 5,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 5
+            },
+            "numeric": null,
+            "topValues": [
+              {
+                "value": "华东",
+                "count": 2,
+                "ratio": {
+                  "numerator": 2,
+                  "denominator": 5
+                }
+              },
+              {
+                "value": "华北",
+                "count": 2,
+                "ratio": {
+                  "numerator": 2,
+                  "denominator": 5
+                }
+              },
+              {
+                "value": "华南",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 5
+                }
+              }
+            ]
+          },
+          {
+            "index": 1,
+            "name": "销售额",
+            "displayName": "销售额",
+            "type": "numeric",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 5,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 5
+            },
+            "numeric": {
+              "sum": "0",
+              "mean": "0",
+              "min": "-60",
+              "max": "100",
+              "participatingRows": 5,
+              "nonNumericCount": 0,
+              "nonNumericExamples": []
+            },
+            "topValues": null
+          }
+        ],
+        "metric": {
+          "columnName": "销售额",
+          "displayName": "销售额",
+          "reason": "keyword"
+        },
+        "dimensions": {
+          "d1": "区域",
+          "d2": null
+        },
+        "warnings": [],
+        "insights": [
+          "[退货明细] 区域：按销售额合计最高的是「华东」，销售额合计 120.00，占全部销售额合计的 — —— 区域分组对比",
+          "[退货明细] 销售额：整体合计 0.00，均值 0.00，参与统计 5 行 —— 整体规模"
+        ],
+        "insightKinds": [
+          "best_group",
+          "overall_scale"
+        ]
+      }
+    ]
+  },
+  "ac1-sales-1000.xlsx": {
+    "sheets": [
+      {
+        "sheetName": "销售明细",
+        "status": "has_data",
+        "headerRow": 1,
+        "dataRowCount": 1000,
+        "skippedUnnamedEmptyCols": 0,
+        "columns": [
+          {
+            "index": 0,
+            "name": "日期",
+            "displayName": "日期",
+            "type": "date",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 1000,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 1000
+            },
+            "numeric": null,
+            "topValues": null
+          },
+          {
+            "index": 1,
+            "name": "区域",
+            "displayName": "区域",
+            "type": "text",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 1000,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 1000
+            },
+            "numeric": null,
+            "topValues": [
+              {
+                "value": "华东",
+                "count": 250,
+                "ratio": {
+                  "numerator": 250,
+                  "denominator": 1000
+                }
+              },
+              {
+                "value": "华北",
+                "count": 250,
+                "ratio": {
+                  "numerator": 250,
+                  "denominator": 1000
+                }
+              },
+              {
+                "value": "华南",
+                "count": 250,
+                "ratio": {
+                  "numerator": 250,
+                  "denominator": 1000
+                }
+              }
+            ]
+          },
+          {
+            "index": 2,
+            "name": "门店",
+            "displayName": "门店",
+            "type": "text",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 1000,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 1000
+            },
+            "numeric": null,
+            "topValues": [
+              {
+                "value": "门店01",
+                "count": 50,
+                "ratio": {
+                  "numerator": 50,
+                  "denominator": 1000
+                }
+              },
+              {
+                "value": "门店02",
+                "count": 50,
+                "ratio": {
+                  "numerator": 50,
+                  "denominator": 1000
+                }
+              },
+              {
+                "value": "门店03",
+                "count": 50,
+                "ratio": {
+                  "numerator": 50,
+                  "denominator": 1000
+                }
+              }
+            ]
+          },
+          {
+            "index": 3,
+            "name": "品类",
+            "displayName": "品类",
+            "type": "text",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 1000,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 1000
+            },
+            "numeric": null,
+            "topValues": [
+              {
+                "value": "数码",
+                "count": 250,
+                "ratio": {
+                  "numerator": 250,
+                  "denominator": 1000
+                }
+              },
+              {
+                "value": "家居",
+                "count": 250,
+                "ratio": {
+                  "numerator": 250,
+                  "denominator": 1000
+                }
+              },
+              {
+                "value": "服饰",
+                "count": 250,
+                "ratio": {
+                  "numerator": 250,
+                  "denominator": 1000
+                }
+              }
+            ]
+          },
+          {
+            "index": 4,
+            "name": "销量",
+            "displayName": "销量",
+            "type": "numeric",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 1000,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 1000
+            },
+            "numeric": {
+              "sum": "10500",
+              "mean": "10.5",
+              "min": "1",
+              "max": "20",
+              "participatingRows": 1000,
+              "nonNumericCount": 0,
+              "nonNumericExamples": []
+            },
+            "topValues": null
+          },
+          {
+            "index": 5,
+            "name": "销售额",
+            "displayName": "销售额",
+            "type": "numeric",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 1000,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 1000
+            },
+            "numeric": {
+              "sum": "548575",
+              "mean": "548.575",
+              "min": "100",
+              "max": "999.75",
+              "participatingRows": 1000,
+              "nonNumericCount": 0,
+              "nonNumericExamples": []
+            },
+            "topValues": null
+          },
+          {
+            "index": 6,
+            "name": "成本",
+            "displayName": "成本",
+            "type": "numeric",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 1000,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 1000
+            },
+            "numeric": {
+              "sum": "329145",
+              "mean": "329.145",
+              "min": "60",
+              "max": "599.85",
+              "participatingRows": 1000,
+              "nonNumericCount": 0,
+              "nonNumericExamples": []
+            },
+            "topValues": null
+          },
+          {
+            "index": 7,
+            "name": "利润率",
+            "displayName": "利润率",
+            "type": "numeric",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 1000,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 1000
+            },
+            "numeric": {
+              "sum": "244",
+              "mean": "0.244",
+              "min": "0.1",
+              "max": "0.39",
+              "participatingRows": 1000,
+              "nonNumericCount": 0,
+              "nonNumericExamples": []
+            },
+            "topValues": null
+          },
+          {
+            "index": 8,
+            "name": "负责人",
+            "displayName": "负责人",
+            "type": "text",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 1000,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 1000
+            },
+            "numeric": null,
+            "topValues": [
+              {
+                "value": "负责人1",
+                "count": 100,
+                "ratio": {
+                  "numerator": 100,
+                  "denominator": 1000
+                }
+              },
+              {
+                "value": "负责人2",
+                "count": 100,
+                "ratio": {
+                  "numerator": 100,
+                  "denominator": 1000
+                }
+              },
+              {
+                "value": "负责人3",
+                "count": 100,
+                "ratio": {
+                  "numerator": 100,
+                  "denominator": 1000
+                }
+              }
+            ]
+          },
+          {
+            "index": 9,
+            "name": "备注",
+            "displayName": "备注",
+            "type": "text",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 1000,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 1000
+            },
+            "numeric": null,
+            "topValues": [
+              {
+                "value": "备注1",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 1000
+                }
+              },
+              {
+                "value": "备注2",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 1000
+                }
+              },
+              {
+                "value": "备注3",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 1000
+                }
+              }
+            ]
+          }
+        ],
+        "metric": {
+          "columnName": "销售额",
+          "displayName": "销售额",
+          "reason": "keyword"
+        },
+        "dimensions": {
+          "d1": "区域",
+          "d2": "品类"
+        },
+        "warnings": [],
+        "insights": [
+          "[销售明细] 区域：按销售额合计最高的是「西南」，销售额合计 137,837.50，占全部销售额合计的 25.1% —— 区域分组对比",
+          "[销售明细] 销售额：整体合计 548,575.00，均值 548.58，参与统计 1000 行 —— 整体规模",
+          "[销售明细] 品类：按销售额合计最高的是「食品」，销售额合计 137,837.50，占全部销售额合计的 25.1% —— 品类分组对比"
+        ],
+        "insightKinds": [
+          "best_group",
+          "overall_scale",
+          "secondary_group"
+        ]
+      }
+    ]
+  },
+  "ac3a-missing-5pct.xlsx": {
+    "sheets": [
+      {
+        "sheetName": "销售明细",
+        "status": "has_data",
+        "headerRow": 1,
+        "dataRowCount": 1000,
+        "skippedUnnamedEmptyCols": 0,
+        "columns": [
+          {
+            "index": 0,
+            "name": "日期",
+            "displayName": "日期",
+            "type": "date",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 1000,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 1000
+            },
+            "numeric": null,
+            "topValues": null
+          },
+          {
+            "index": 1,
+            "name": "区域",
+            "displayName": "区域",
+            "type": "text",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 1000,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 1000
+            },
+            "numeric": null,
+            "topValues": [
+              {
+                "value": "华东",
+                "count": 250,
+                "ratio": {
+                  "numerator": 250,
+                  "denominator": 1000
+                }
+              },
+              {
+                "value": "华北",
+                "count": 250,
+                "ratio": {
+                  "numerator": 250,
+                  "denominator": 1000
+                }
+              },
+              {
+                "value": "华南",
+                "count": 250,
+                "ratio": {
+                  "numerator": 250,
+                  "denominator": 1000
+                }
+              }
+            ]
+          },
+          {
+            "index": 2,
+            "name": "门店",
+            "displayName": "门店",
+            "type": "text",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 1000,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 1000
+            },
+            "numeric": null,
+            "topValues": [
+              {
+                "value": "门店01",
+                "count": 50,
+                "ratio": {
+                  "numerator": 50,
+                  "denominator": 1000
+                }
+              },
+              {
+                "value": "门店02",
+                "count": 50,
+                "ratio": {
+                  "numerator": 50,
+                  "denominator": 1000
+                }
+              },
+              {
+                "value": "门店03",
+                "count": 50,
+                "ratio": {
+                  "numerator": 50,
+                  "denominator": 1000
+                }
+              }
+            ]
+          },
+          {
+            "index": 3,
+            "name": "品类",
+            "displayName": "品类",
+            "type": "text",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 1000,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 1000
+            },
+            "numeric": null,
+            "topValues": [
+              {
+                "value": "数码",
+                "count": 250,
+                "ratio": {
+                  "numerator": 250,
+                  "denominator": 1000
+                }
+              },
+              {
+                "value": "家居",
+                "count": 250,
+                "ratio": {
+                  "numerator": 250,
+                  "denominator": 1000
+                }
+              },
+              {
+                "value": "服饰",
+                "count": 250,
+                "ratio": {
+                  "numerator": 250,
+                  "denominator": 1000
+                }
+              }
+            ]
+          },
+          {
+            "index": 4,
+            "name": "销量",
+            "displayName": "销量",
+            "type": "numeric",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 1000,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 1000
+            },
+            "numeric": {
+              "sum": "10500",
+              "mean": "10.5",
+              "min": "1",
+              "max": "20",
+              "participatingRows": 1000,
+              "nonNumericCount": 0,
+              "nonNumericExamples": []
+            },
+            "topValues": null
+          },
+          {
+            "index": 5,
+            "name": "销售额",
+            "displayName": "销售额",
+            "type": "numeric",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 1000,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 1000
+            },
+            "numeric": {
+              "sum": "548575",
+              "mean": "548.575",
+              "min": "100",
+              "max": "999.75",
+              "participatingRows": 1000,
+              "nonNumericCount": 0,
+              "nonNumericExamples": []
+            },
+            "topValues": null
+          },
+          {
+            "index": 6,
+            "name": "成本",
+            "displayName": "成本",
+            "type": "numeric",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 1000,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 1000
+            },
+            "numeric": {
+              "sum": "329145",
+              "mean": "329.145",
+              "min": "60",
+              "max": "599.85",
+              "participatingRows": 1000,
+              "nonNumericCount": 0,
+              "nonNumericExamples": []
+            },
+            "topValues": null
+          },
+          {
+            "index": 7,
+            "name": "利润率",
+            "displayName": "利润率",
+            "type": "numeric",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 1000,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 1000
+            },
+            "numeric": {
+              "sum": "244",
+              "mean": "0.244",
+              "min": "0.1",
+              "max": "0.39",
+              "participatingRows": 1000,
+              "nonNumericCount": 0,
+              "nonNumericExamples": []
+            },
+            "topValues": null
+          },
+          {
+            "index": 8,
+            "name": "负责人",
+            "displayName": "负责人",
+            "type": "text",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 1000,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 1000
+            },
+            "numeric": null,
+            "topValues": [
+              {
+                "value": "负责人1",
+                "count": 100,
+                "ratio": {
+                  "numerator": 100,
+                  "denominator": 1000
+                }
+              },
+              {
+                "value": "负责人2",
+                "count": 100,
+                "ratio": {
+                  "numerator": 100,
+                  "denominator": 1000
+                }
+              },
+              {
+                "value": "负责人3",
+                "count": 100,
+                "ratio": {
+                  "numerator": 100,
+                  "denominator": 1000
+                }
+              }
+            ]
+          },
+          {
+            "index": 9,
+            "name": "备注",
+            "displayName": "备注",
+            "type": "text",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 950,
+            "missingCount": 50,
+            "missingRate": {
+              "numerator": 50,
+              "denominator": 1000
+            },
+            "numeric": null,
+            "topValues": [
+              {
+                "value": "备注51",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 950
+                }
+              },
+              {
+                "value": "备注52",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 950
+                }
+              },
+              {
+                "value": "备注53",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 950
+                }
+              }
+            ]
+          }
+        ],
+        "metric": {
+          "columnName": "销售额",
+          "displayName": "销售额",
+          "reason": "keyword"
+        },
+        "dimensions": {
+          "d1": "区域",
+          "d2": "品类"
+        },
+        "warnings": [],
+        "insights": [
+          "[销售明细] 区域：按销售额合计最高的是「西南」，销售额合计 137,837.50，占全部销售额合计的 25.1% —— 区域分组对比",
+          "[销售明细] 销售额：整体合计 548,575.00，均值 548.58，参与统计 1000 行 —— 整体规模",
+          "[销售明细] 备注：缺失 50 行，占 5.0%（总 1000 行）—— 数据完整性需关注"
+        ],
+        "insightKinds": [
+          "best_group",
+          "overall_scale",
+          "missing_quality"
+        ]
+      }
+    ]
+  },
+  "ac3b-missing-lt5pct.xlsx": {
+    "sheets": [
+      {
+        "sheetName": "销售明细",
+        "status": "has_data",
+        "headerRow": 1,
+        "dataRowCount": 1000,
+        "skippedUnnamedEmptyCols": 0,
+        "columns": [
+          {
+            "index": 0,
+            "name": "日期",
+            "displayName": "日期",
+            "type": "date",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 1000,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 1000
+            },
+            "numeric": null,
+            "topValues": null
+          },
+          {
+            "index": 1,
+            "name": "区域",
+            "displayName": "区域",
+            "type": "text",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 1000,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 1000
+            },
+            "numeric": null,
+            "topValues": [
+              {
+                "value": "华东",
+                "count": 250,
+                "ratio": {
+                  "numerator": 250,
+                  "denominator": 1000
+                }
+              },
+              {
+                "value": "华北",
+                "count": 250,
+                "ratio": {
+                  "numerator": 250,
+                  "denominator": 1000
+                }
+              },
+              {
+                "value": "华南",
+                "count": 250,
+                "ratio": {
+                  "numerator": 250,
+                  "denominator": 1000
+                }
+              }
+            ]
+          },
+          {
+            "index": 2,
+            "name": "门店",
+            "displayName": "门店",
+            "type": "text",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 1000,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 1000
+            },
+            "numeric": null,
+            "topValues": [
+              {
+                "value": "门店01",
+                "count": 50,
+                "ratio": {
+                  "numerator": 50,
+                  "denominator": 1000
+                }
+              },
+              {
+                "value": "门店02",
+                "count": 50,
+                "ratio": {
+                  "numerator": 50,
+                  "denominator": 1000
+                }
+              },
+              {
+                "value": "门店03",
+                "count": 50,
+                "ratio": {
+                  "numerator": 50,
+                  "denominator": 1000
+                }
+              }
+            ]
+          },
+          {
+            "index": 3,
+            "name": "品类",
+            "displayName": "品类",
+            "type": "text",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 1000,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 1000
+            },
+            "numeric": null,
+            "topValues": [
+              {
+                "value": "数码",
+                "count": 250,
+                "ratio": {
+                  "numerator": 250,
+                  "denominator": 1000
+                }
+              },
+              {
+                "value": "家居",
+                "count": 250,
+                "ratio": {
+                  "numerator": 250,
+                  "denominator": 1000
+                }
+              },
+              {
+                "value": "服饰",
+                "count": 250,
+                "ratio": {
+                  "numerator": 250,
+                  "denominator": 1000
+                }
+              }
+            ]
+          },
+          {
+            "index": 4,
+            "name": "销量",
+            "displayName": "销量",
+            "type": "numeric",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 1000,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 1000
+            },
+            "numeric": {
+              "sum": "10500",
+              "mean": "10.5",
+              "min": "1",
+              "max": "20",
+              "participatingRows": 1000,
+              "nonNumericCount": 0,
+              "nonNumericExamples": []
+            },
+            "topValues": null
+          },
+          {
+            "index": 5,
+            "name": "销售额",
+            "displayName": "销售额",
+            "type": "numeric",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 1000,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 1000
+            },
+            "numeric": {
+              "sum": "548575",
+              "mean": "548.575",
+              "min": "100",
+              "max": "999.75",
+              "participatingRows": 1000,
+              "nonNumericCount": 0,
+              "nonNumericExamples": []
+            },
+            "topValues": null
+          },
+          {
+            "index": 6,
+            "name": "成本",
+            "displayName": "成本",
+            "type": "numeric",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 1000,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 1000
+            },
+            "numeric": {
+              "sum": "329145",
+              "mean": "329.145",
+              "min": "60",
+              "max": "599.85",
+              "participatingRows": 1000,
+              "nonNumericCount": 0,
+              "nonNumericExamples": []
+            },
+            "topValues": null
+          },
+          {
+            "index": 7,
+            "name": "利润率",
+            "displayName": "利润率",
+            "type": "numeric",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 1000,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 1000
+            },
+            "numeric": {
+              "sum": "244",
+              "mean": "0.244",
+              "min": "0.1",
+              "max": "0.39",
+              "participatingRows": 1000,
+              "nonNumericCount": 0,
+              "nonNumericExamples": []
+            },
+            "topValues": null
+          },
+          {
+            "index": 8,
+            "name": "负责人",
+            "displayName": "负责人",
+            "type": "text",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 1000,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 1000
+            },
+            "numeric": null,
+            "topValues": [
+              {
+                "value": "负责人1",
+                "count": 100,
+                "ratio": {
+                  "numerator": 100,
+                  "denominator": 1000
+                }
+              },
+              {
+                "value": "负责人2",
+                "count": 100,
+                "ratio": {
+                  "numerator": 100,
+                  "denominator": 1000
+                }
+              },
+              {
+                "value": "负责人3",
+                "count": 100,
+                "ratio": {
+                  "numerator": 100,
+                  "denominator": 1000
+                }
+              }
+            ]
+          },
+          {
+            "index": 9,
+            "name": "备注",
+            "displayName": "备注",
+            "type": "text",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 951,
+            "missingCount": 49,
+            "missingRate": {
+              "numerator": 49,
+              "denominator": 1000
+            },
+            "numeric": null,
+            "topValues": [
+              {
+                "value": "备注50",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 951
+                }
+              },
+              {
+                "value": "备注51",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 951
+                }
+              },
+              {
+                "value": "备注52",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 951
+                }
+              }
+            ]
+          }
+        ],
+        "metric": {
+          "columnName": "销售额",
+          "displayName": "销售额",
+          "reason": "keyword"
+        },
+        "dimensions": {
+          "d1": "区域",
+          "d2": "品类"
+        },
+        "warnings": [],
+        "insights": [
+          "[销售明细] 区域：按销售额合计最高的是「西南」，销售额合计 137,837.50，占全部销售额合计的 25.1% —— 区域分组对比",
+          "[销售明细] 销售额：整体合计 548,575.00，均值 548.58，参与统计 1000 行 —— 整体规模",
+          "[销售明细] 品类：按销售额合计最高的是「食品」，销售额合计 137,837.50，占全部销售额合计的 25.1% —— 品类分组对比"
+        ],
+        "insightKinds": [
+          "best_group",
+          "overall_scale",
+          "secondary_group"
+        ]
+      }
+    ]
+  },
+  "ac4-nonnumeric-10.xlsx": {
+    "sheets": [
+      {
+        "sheetName": "销售明细",
+        "status": "has_data",
+        "headerRow": 1,
+        "dataRowCount": 1000,
+        "skippedUnnamedEmptyCols": 0,
+        "columns": [
+          {
+            "index": 0,
+            "name": "日期",
+            "displayName": "日期",
+            "type": "date",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 1000,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 1000
+            },
+            "numeric": null,
+            "topValues": null
+          },
+          {
+            "index": 1,
+            "name": "区域",
+            "displayName": "区域",
+            "type": "text",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 1000,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 1000
+            },
+            "numeric": null,
+            "topValues": [
+              {
+                "value": "华东",
+                "count": 250,
+                "ratio": {
+                  "numerator": 250,
+                  "denominator": 1000
+                }
+              },
+              {
+                "value": "华北",
+                "count": 250,
+                "ratio": {
+                  "numerator": 250,
+                  "denominator": 1000
+                }
+              },
+              {
+                "value": "华南",
+                "count": 250,
+                "ratio": {
+                  "numerator": 250,
+                  "denominator": 1000
+                }
+              }
+            ]
+          },
+          {
+            "index": 2,
+            "name": "门店",
+            "displayName": "门店",
+            "type": "text",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 1000,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 1000
+            },
+            "numeric": null,
+            "topValues": [
+              {
+                "value": "门店01",
+                "count": 50,
+                "ratio": {
+                  "numerator": 50,
+                  "denominator": 1000
+                }
+              },
+              {
+                "value": "门店02",
+                "count": 50,
+                "ratio": {
+                  "numerator": 50,
+                  "denominator": 1000
+                }
+              },
+              {
+                "value": "门店03",
+                "count": 50,
+                "ratio": {
+                  "numerator": 50,
+                  "denominator": 1000
+                }
+              }
+            ]
+          },
+          {
+            "index": 3,
+            "name": "品类",
+            "displayName": "品类",
+            "type": "text",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 1000,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 1000
+            },
+            "numeric": null,
+            "topValues": [
+              {
+                "value": "数码",
+                "count": 250,
+                "ratio": {
+                  "numerator": 250,
+                  "denominator": 1000
+                }
+              },
+              {
+                "value": "家居",
+                "count": 250,
+                "ratio": {
+                  "numerator": 250,
+                  "denominator": 1000
+                }
+              },
+              {
+                "value": "服饰",
+                "count": 250,
+                "ratio": {
+                  "numerator": 250,
+                  "denominator": 1000
+                }
+              }
+            ]
+          },
+          {
+            "index": 4,
+            "name": "销量",
+            "displayName": "销量",
+            "type": "numeric",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 1000,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 1000
+            },
+            "numeric": {
+              "sum": "10500",
+              "mean": "10.5",
+              "min": "1",
+              "max": "20",
+              "participatingRows": 1000,
+              "nonNumericCount": 0,
+              "nonNumericExamples": []
+            },
+            "topValues": null
+          },
+          {
+            "index": 5,
+            "name": "销售额",
+            "displayName": "销售额",
+            "type": "numeric",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 1000,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 1000
+            },
+            "numeric": {
+              "sum": "545906.75",
+              "mean": "551.420959595959595959595959595959595959596",
+              "min": "100",
+              "max": "999.75",
+              "participatingRows": 990,
+              "nonNumericCount": 10,
+              "nonNumericExamples": [
+                "N/A",
+                "—"
+              ]
+            },
+            "topValues": null
+          },
+          {
+            "index": 6,
+            "name": "成本",
+            "displayName": "成本",
+            "type": "numeric",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 1000,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 1000
+            },
+            "numeric": {
+              "sum": "329145",
+              "mean": "329.145",
+              "min": "60",
+              "max": "599.85",
+              "participatingRows": 1000,
+              "nonNumericCount": 0,
+              "nonNumericExamples": []
+            },
+            "topValues": null
+          },
+          {
+            "index": 7,
+            "name": "利润率",
+            "displayName": "利润率",
+            "type": "numeric",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 1000,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 1000
+            },
+            "numeric": {
+              "sum": "244",
+              "mean": "0.244",
+              "min": "0.1",
+              "max": "0.39",
+              "participatingRows": 1000,
+              "nonNumericCount": 0,
+              "nonNumericExamples": []
+            },
+            "topValues": null
+          },
+          {
+            "index": 8,
+            "name": "负责人",
+            "displayName": "负责人",
+            "type": "text",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 1000,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 1000
+            },
+            "numeric": null,
+            "topValues": [
+              {
+                "value": "负责人1",
+                "count": 100,
+                "ratio": {
+                  "numerator": 100,
+                  "denominator": 1000
+                }
+              },
+              {
+                "value": "负责人2",
+                "count": 100,
+                "ratio": {
+                  "numerator": 100,
+                  "denominator": 1000
+                }
+              },
+              {
+                "value": "负责人3",
+                "count": 100,
+                "ratio": {
+                  "numerator": 100,
+                  "denominator": 1000
+                }
+              }
+            ]
+          },
+          {
+            "index": 9,
+            "name": "备注",
+            "displayName": "备注",
+            "type": "text",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 1000,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 1000
+            },
+            "numeric": null,
+            "topValues": [
+              {
+                "value": "备注1",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 1000
+                }
+              },
+              {
+                "value": "备注2",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 1000
+                }
+              },
+              {
+                "value": "备注3",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 1000
+                }
+              }
+            ]
+          }
+        ],
+        "metric": {
+          "columnName": "销售额",
+          "displayName": "销售额",
+          "reason": "keyword"
+        },
+        "dimensions": {
+          "d1": "区域",
+          "d2": "品类"
+        },
+        "warnings": [
+          "MIXED_NON_NUMERIC"
+        ],
+        "insights": [
+          "[销售明细] 区域：按销售额合计最高的是「西南」，销售额合计 137,266.00，占全部销售额合计的 25.1% —— 区域分组对比",
+          "[销售明细] 销售额：整体合计 545,906.75，均值 551.42，参与统计 990 行 —— 整体规模",
+          "[销售明细] 销售额：含 10 个非数值内容（如 N/A、—），未计入统计 —— 数据格式需关注"
+        ],
+        "insightKinds": [
+          "best_group",
+          "overall_scale",
+          "non_numeric_quality"
+        ]
+      }
+    ]
+  },
+  "ac3-ac4-combined.xlsx": {
+    "sheets": [
+      {
+        "sheetName": "销售明细",
+        "status": "has_data",
+        "headerRow": 1,
+        "dataRowCount": 1000,
+        "skippedUnnamedEmptyCols": 0,
+        "columns": [
+          {
+            "index": 0,
+            "name": "日期",
+            "displayName": "日期",
+            "type": "date",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 1000,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 1000
+            },
+            "numeric": null,
+            "topValues": null
+          },
+          {
+            "index": 1,
+            "name": "区域",
+            "displayName": "区域",
+            "type": "text",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 1000,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 1000
+            },
+            "numeric": null,
+            "topValues": [
+              {
+                "value": "华东",
+                "count": 250,
+                "ratio": {
+                  "numerator": 250,
+                  "denominator": 1000
+                }
+              },
+              {
+                "value": "华北",
+                "count": 250,
+                "ratio": {
+                  "numerator": 250,
+                  "denominator": 1000
+                }
+              },
+              {
+                "value": "华南",
+                "count": 250,
+                "ratio": {
+                  "numerator": 250,
+                  "denominator": 1000
+                }
+              }
+            ]
+          },
+          {
+            "index": 2,
+            "name": "门店",
+            "displayName": "门店",
+            "type": "text",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 1000,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 1000
+            },
+            "numeric": null,
+            "topValues": [
+              {
+                "value": "门店01",
+                "count": 50,
+                "ratio": {
+                  "numerator": 50,
+                  "denominator": 1000
+                }
+              },
+              {
+                "value": "门店02",
+                "count": 50,
+                "ratio": {
+                  "numerator": 50,
+                  "denominator": 1000
+                }
+              },
+              {
+                "value": "门店03",
+                "count": 50,
+                "ratio": {
+                  "numerator": 50,
+                  "denominator": 1000
+                }
+              }
+            ]
+          },
+          {
+            "index": 3,
+            "name": "品类",
+            "displayName": "品类",
+            "type": "text",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 1000,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 1000
+            },
+            "numeric": null,
+            "topValues": [
+              {
+                "value": "数码",
+                "count": 250,
+                "ratio": {
+                  "numerator": 250,
+                  "denominator": 1000
+                }
+              },
+              {
+                "value": "家居",
+                "count": 250,
+                "ratio": {
+                  "numerator": 250,
+                  "denominator": 1000
+                }
+              },
+              {
+                "value": "服饰",
+                "count": 250,
+                "ratio": {
+                  "numerator": 250,
+                  "denominator": 1000
+                }
+              }
+            ]
+          },
+          {
+            "index": 4,
+            "name": "销量",
+            "displayName": "销量",
+            "type": "numeric",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 1000,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 1000
+            },
+            "numeric": {
+              "sum": "10500",
+              "mean": "10.5",
+              "min": "1",
+              "max": "20",
+              "participatingRows": 1000,
+              "nonNumericCount": 0,
+              "nonNumericExamples": []
+            },
+            "topValues": null
+          },
+          {
+            "index": 5,
+            "name": "销售额",
+            "displayName": "销售额",
+            "type": "numeric",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 1000,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 1000
+            },
+            "numeric": {
+              "sum": "545906.75",
+              "mean": "551.420959595959595959595959595959595959596",
+              "min": "100",
+              "max": "999.75",
+              "participatingRows": 990,
+              "nonNumericCount": 10,
+              "nonNumericExamples": [
+                "N/A",
+                "—"
+              ]
+            },
+            "topValues": null
+          },
+          {
+            "index": 6,
+            "name": "成本",
+            "displayName": "成本",
+            "type": "numeric",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 1000,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 1000
+            },
+            "numeric": {
+              "sum": "329145",
+              "mean": "329.145",
+              "min": "60",
+              "max": "599.85",
+              "participatingRows": 1000,
+              "nonNumericCount": 0,
+              "nonNumericExamples": []
+            },
+            "topValues": null
+          },
+          {
+            "index": 7,
+            "name": "利润率",
+            "displayName": "利润率",
+            "type": "numeric",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 1000,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 1000
+            },
+            "numeric": {
+              "sum": "244",
+              "mean": "0.244",
+              "min": "0.1",
+              "max": "0.39",
+              "participatingRows": 1000,
+              "nonNumericCount": 0,
+              "nonNumericExamples": []
+            },
+            "topValues": null
+          },
+          {
+            "index": 8,
+            "name": "负责人",
+            "displayName": "负责人",
+            "type": "text",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 1000,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 1000
+            },
+            "numeric": null,
+            "topValues": [
+              {
+                "value": "负责人1",
+                "count": 100,
+                "ratio": {
+                  "numerator": 100,
+                  "denominator": 1000
+                }
+              },
+              {
+                "value": "负责人2",
+                "count": 100,
+                "ratio": {
+                  "numerator": 100,
+                  "denominator": 1000
+                }
+              },
+              {
+                "value": "负责人3",
+                "count": 100,
+                "ratio": {
+                  "numerator": 100,
+                  "denominator": 1000
+                }
+              }
+            ]
+          },
+          {
+            "index": 9,
+            "name": "备注",
+            "displayName": "备注",
+            "type": "text",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 950,
+            "missingCount": 50,
+            "missingRate": {
+              "numerator": 50,
+              "denominator": 1000
+            },
+            "numeric": null,
+            "topValues": [
+              {
+                "value": "备注51",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 950
+                }
+              },
+              {
+                "value": "备注52",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 950
+                }
+              },
+              {
+                "value": "备注53",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 950
+                }
+              }
+            ]
+          }
+        ],
+        "metric": {
+          "columnName": "销售额",
+          "displayName": "销售额",
+          "reason": "keyword"
+        },
+        "dimensions": {
+          "d1": "区域",
+          "d2": "品类"
+        },
+        "warnings": [
+          "MIXED_NON_NUMERIC"
+        ],
+        "insights": [
+          "[销售明细] 区域：按销售额合计最高的是「西南」，销售额合计 137,266.00，占全部销售额合计的 25.1% —— 区域分组对比",
+          "[销售明细] 销售额：整体合计 545,906.75，均值 551.42，参与统计 990 行 —— 整体规模",
+          "[销售明细] 备注：缺失 50 行，占 5.0%（总 1000 行）—— 数据完整性需关注"
+        ],
+        "insightKinds": [
+          "best_group",
+          "overall_scale",
+          "missing_quality"
+        ]
+      }
+    ]
+  },
+  "ac5-title-row.xlsx": {
+    "sheets": [
+      {
+        "sheetName": "Sheet1",
+        "status": "has_data",
+        "headerRow": 1,
+        "dataRowCount": 5,
+        "skippedUnnamedEmptyCols": 0,
+        "columns": [
+          {
+            "index": 0,
+            "name": "2024年区域销售报表",
+            "displayName": "2024年区域销售报表",
+            "type": "text",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 5,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 5
+            },
+            "numeric": null,
+            "topValues": [
+              {
+                "value": "华东",
+                "count": 2,
+                "ratio": {
+                  "numerator": 2,
+                  "denominator": 5
+                }
+              },
+              {
+                "value": "区域",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 5
+                }
+              },
+              {
+                "value": "华北",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 5
+                }
+              }
+            ]
+          },
+          {
+            "index": 1,
+            "name": "列B",
+            "displayName": "列B",
+            "type": "numeric",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 5,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 5
+            },
+            "numeric": {
+              "sum": "100",
+              "mean": "25",
+              "min": "10",
+              "max": "40",
+              "participatingRows": 4,
+              "nonNumericCount": 1,
+              "nonNumericExamples": [
+                "销售额"
+              ]
+            },
+            "topValues": null
+          }
+        ],
+        "metric": {
+          "columnName": "列B",
+          "displayName": "列B",
+          "reason": "fallback"
+        },
+        "dimensions": {
+          "d1": null,
+          "d2": null
+        },
+        "warnings": [
+          "PLACEHOLDER_COLUMN",
+          "HEADER_ANOMALY",
+          "MIXED_NON_NUMERIC"
+        ],
+        "insights": [
+          "[Sheet1] 列B：整体合计 100.00，均值 25.00，参与统计 4 行 —— 整体规模"
+        ],
+        "insightKinds": [
+          "overall_scale"
+        ]
+      }
+    ],
+    "reparseHeaderRow2": {
+      "sheetName": "Sheet1",
+      "status": "has_data",
+      "headerRow": 2,
+      "dataRowCount": 4,
+      "skippedUnnamedEmptyCols": 0,
+      "columns": [
+        {
+          "index": 0,
+          "name": "区域",
+          "displayName": "区域",
+          "type": "text",
+          "isNamedEmpty": false,
+          "nonEmptyCount": 4,
+          "missingCount": 0,
+          "missingRate": {
+            "numerator": 0,
+            "denominator": 4
+          },
+          "numeric": null,
+          "topValues": [
+            {
+              "value": "华东",
+              "count": 2,
+              "ratio": {
+                "numerator": 2,
+                "denominator": 4
+              }
+            },
+            {
+              "value": "华北",
+              "count": 1,
+              "ratio": {
+                "numerator": 1,
+                "denominator": 4
+              }
+            },
+            {
+              "value": "华南",
+              "count": 1,
+              "ratio": {
+                "numerator": 1,
+                "denominator": 4
+              }
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "销售额",
+          "displayName": "销售额",
+          "type": "numeric",
+          "isNamedEmpty": false,
+          "nonEmptyCount": 4,
+          "missingCount": 0,
+          "missingRate": {
+            "numerator": 0,
+            "denominator": 4
+          },
+          "numeric": {
+            "sum": "100",
+            "mean": "25",
+            "min": "10",
+            "max": "40",
+            "participatingRows": 4,
+            "nonNumericCount": 0,
+            "nonNumericExamples": []
+          },
+          "topValues": null
+        }
+      ],
+      "metric": {
+        "columnName": "销售额",
+        "displayName": "销售额",
+        "reason": "keyword"
+      },
+      "dimensions": {
+        "d1": "区域",
+        "d2": null
+      },
+      "warnings": [],
+      "insights": [
+        "[Sheet1] 区域：按销售额合计最高的是「华东」，销售额合计 50.00，占全部销售额合计的 50.0% —— 区域分组对比",
+        "[Sheet1] 销售额：整体合计 100.00，均值 25.00，参与统计 4 行 —— 整体规模"
+      ],
+      "insightKinds": [
+        "best_group",
+        "overall_scale"
+      ]
+    }
+  },
+  "ac5-description-row.xlsx": {
+    "sheets": [
+      {
+        "sheetName": "Sheet1",
+        "status": "has_data",
+        "headerRow": 1,
+        "dataRowCount": 5,
+        "skippedUnnamedEmptyCols": 0,
+        "columns": [
+          {
+            "index": 0,
+            "name": "说明",
+            "displayName": "说明",
+            "type": "text",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 5,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 5
+            },
+            "numeric": null,
+            "topValues": [
+              {
+                "value": "华东",
+                "count": 2,
+                "ratio": {
+                  "numerator": 2,
+                  "denominator": 5
+                }
+              },
+              {
+                "value": "区域",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 5
+                }
+              },
+              {
+                "value": "华北",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 5
+                }
+              }
+            ]
+          },
+          {
+            "index": 1,
+            "name": "以下为2024年销售数据",
+            "displayName": "以下为2024年销售数据",
+            "type": "text",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 5,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 5
+            },
+            "numeric": null,
+            "topValues": [
+              {
+                "value": "数码",
+                "count": 2,
+                "ratio": {
+                  "numerator": 2,
+                  "denominator": 5
+                }
+              },
+              {
+                "value": "品类",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 5
+                }
+              },
+              {
+                "value": "家居",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 5
+                }
+              }
+            ]
+          },
+          {
+            "index": 2,
+            "name": "列C",
+            "displayName": "列C",
+            "type": "numeric",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 5,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 5
+            },
+            "numeric": {
+              "sum": "1000",
+              "mean": "250",
+              "min": "100",
+              "max": "400",
+              "participatingRows": 4,
+              "nonNumericCount": 1,
+              "nonNumericExamples": [
+                "销售额"
+              ]
+            },
+            "topValues": null
+          },
+          {
+            "index": 3,
+            "name": "列D",
+            "displayName": "列D",
+            "type": "text",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 5,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 5
+            },
+            "numeric": null,
+            "topValues": [
+              {
+                "value": "备注",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 5
+                }
+              },
+              {
+                "value": "备注A",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 5
+                }
+              },
+              {
+                "value": "备注B",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 5
+                }
+              }
+            ]
+          }
+        ],
+        "metric": {
+          "columnName": "列C",
+          "displayName": "列C",
+          "reason": "fallback"
+        },
+        "dimensions": {
+          "d1": "说明",
+          "d2": null
+        },
+        "warnings": [
+          "PLACEHOLDER_COLUMN",
+          "HEADER_ANOMALY",
+          "MIXED_NON_NUMERIC"
+        ],
+        "insights": [
+          "[Sheet1] 说明：按列C合计最高的是「华东」，列C合计 400.00，占全部列C合计的 40.0% —— 说明分组对比",
+          "[Sheet1] 列C：整体合计 1,000.00，均值 250.00，参与统计 4 行 —— 整体规模"
+        ],
+        "insightKinds": [
+          "best_group",
+          "overall_scale"
+        ]
+      }
+    ],
+    "reparseHeaderRow2": {
+      "sheetName": "Sheet1",
+      "status": "has_data",
+      "headerRow": 2,
+      "dataRowCount": 4,
+      "skippedUnnamedEmptyCols": 0,
+      "columns": [
+        {
+          "index": 0,
+          "name": "区域",
+          "displayName": "区域",
+          "type": "text",
+          "isNamedEmpty": false,
+          "nonEmptyCount": 4,
+          "missingCount": 0,
+          "missingRate": {
+            "numerator": 0,
+            "denominator": 4
+          },
+          "numeric": null,
+          "topValues": [
+            {
+              "value": "华东",
+              "count": 2,
+              "ratio": {
+                "numerator": 2,
+                "denominator": 4
+              }
+            },
+            {
+              "value": "华北",
+              "count": 1,
+              "ratio": {
+                "numerator": 1,
+                "denominator": 4
+              }
+            },
+            {
+              "value": "华南",
+              "count": 1,
+              "ratio": {
+                "numerator": 1,
+                "denominator": 4
+              }
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "品类",
+          "displayName": "品类",
+          "type": "text",
+          "isNamedEmpty": false,
+          "nonEmptyCount": 4,
+          "missingCount": 0,
+          "missingRate": {
+            "numerator": 0,
+            "denominator": 4
+          },
+          "numeric": null,
+          "topValues": [
+            {
+              "value": "数码",
+              "count": 2,
+              "ratio": {
+                "numerator": 2,
+                "denominator": 4
+              }
+            },
+            {
+              "value": "家居",
+              "count": 1,
+              "ratio": {
+                "numerator": 1,
+                "denominator": 4
+              }
+            },
+            {
+              "value": "服饰",
+              "count": 1,
+              "ratio": {
+                "numerator": 1,
+                "denominator": 4
+              }
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "name": "销售额",
+          "displayName": "销售额",
+          "type": "numeric",
+          "isNamedEmpty": false,
+          "nonEmptyCount": 4,
+          "missingCount": 0,
+          "missingRate": {
+            "numerator": 0,
+            "denominator": 4
+          },
+          "numeric": {
+            "sum": "1000",
+            "mean": "250",
+            "min": "100",
+            "max": "400",
+            "participatingRows": 4,
+            "nonNumericCount": 0,
+            "nonNumericExamples": []
+          },
+          "topValues": null
+        },
+        {
+          "index": 3,
+          "name": "备注",
+          "displayName": "备注",
+          "type": "text",
+          "isNamedEmpty": false,
+          "nonEmptyCount": 4,
+          "missingCount": 0,
+          "missingRate": {
+            "numerator": 0,
+            "denominator": 4
+          },
+          "numeric": null,
+          "topValues": [
+            {
+              "value": "备注A",
+              "count": 1,
+              "ratio": {
+                "numerator": 1,
+                "denominator": 4
+              }
+            },
+            {
+              "value": "备注B",
+              "count": 1,
+              "ratio": {
+                "numerator": 1,
+                "denominator": 4
+              }
+            },
+            {
+              "value": "备注C",
+              "count": 1,
+              "ratio": {
+                "numerator": 1,
+                "denominator": 4
+              }
+            }
+          ]
+        }
+      ],
+      "metric": {
+        "columnName": "销售额",
+        "displayName": "销售额",
+        "reason": "keyword"
+      },
+      "dimensions": {
+        "d1": "区域",
+        "d2": "品类"
+      },
+      "warnings": [],
+      "insights": [
+        "[Sheet1] 区域：按销售额合计最高的是「华东」，销售额合计 400.00，占全部销售额合计的 40.0% —— 区域分组对比",
+        "[Sheet1] 销售额：整体合计 1,000.00，均值 250.00，参与统计 4 行 —— 整体规模",
+        "[Sheet1] 品类：按销售额合计最高的是「数码」，销售额合计 500.00，占全部销售额合计的 50.0% —— 品类分组对比"
+      ],
+      "insightKinds": [
+        "best_group",
+        "overall_scale",
+        "secondary_group"
+      ]
+    }
+  },
+  "ac5-numeric-header.xlsx": {
+    "sheets": [
+      {
+        "sheetName": "Sheet1",
+        "status": "has_data",
+        "headerRow": 1,
+        "dataRowCount": 3,
+        "skippedUnnamedEmptyCols": 0,
+        "columns": [
+          {
+            "index": 0,
+            "name": "2023",
+            "displayName": "2023",
+            "type": "text",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 3,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 3
+            },
+            "numeric": null,
+            "topValues": [
+              {
+                "value": "区域",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 3
+                }
+              },
+              {
+                "value": "华东",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 3
+                }
+              },
+              {
+                "value": "华北",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 3
+                }
+              }
+            ]
+          },
+          {
+            "index": 1,
+            "name": "2024",
+            "displayName": "2024",
+            "type": "text",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 3,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 3
+            },
+            "numeric": null,
+            "topValues": [
+              {
+                "value": "销售额",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 3
+                }
+              },
+              {
+                "value": "100",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 3
+                }
+              },
+              {
+                "value": "200",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 3
+                }
+              }
+            ]
+          },
+          {
+            "index": 2,
+            "name": "0.5",
+            "displayName": "0.5",
+            "type": "text",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 3,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 3
+            },
+            "numeric": null,
+            "topValues": [
+              {
+                "value": "销量",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 3
+                }
+              },
+              {
+                "value": "4",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 3
+                }
+              },
+              {
+                "value": "8",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 3
+                }
+              }
+            ]
+          }
+        ],
+        "metric": null,
+        "dimensions": {
+          "d1": null,
+          "d2": null
+        },
+        "warnings": [
+          "HEADER_ANOMALY"
+        ],
+        "insights": [],
+        "insightKinds": []
+      }
+    ]
+  },
+  "ac6-multi-sheet.xlsx": {
+    "sheets": [
+      {
+        "sheetName": "销售A",
+        "status": "has_data",
+        "headerRow": 1,
+        "dataRowCount": 3,
+        "skippedUnnamedEmptyCols": 0,
+        "columns": [
+          {
+            "index": 0,
+            "name": "区域",
+            "displayName": "区域",
+            "type": "text",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 3,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 3
+            },
+            "numeric": null,
+            "topValues": [
+              {
+                "value": "华东",
+                "count": 2,
+                "ratio": {
+                  "numerator": 2,
+                  "denominator": 3
+                }
+              },
+              {
+                "value": "华北",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 3
+                }
+              }
+            ]
+          },
+          {
+            "index": 1,
+            "name": "销售额",
+            "displayName": "销售额",
+            "type": "numeric",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 3,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 3
+            },
+            "numeric": {
+              "sum": "350",
+              "mean": "116.6666666666666666666666666666666666666667",
+              "min": "50",
+              "max": "200",
+              "participatingRows": 3,
+              "nonNumericCount": 0,
+              "nonNumericExamples": []
+            },
+            "topValues": null
+          }
+        ],
+        "metric": {
+          "columnName": "销售额",
+          "displayName": "销售额",
+          "reason": "keyword"
+        },
+        "dimensions": {
+          "d1": "区域",
+          "d2": null
+        },
+        "warnings": [],
+        "insights": [
+          "[销售A] 区域：按销售额合计最高的是「华北」，销售额合计 200.00，占全部销售额合计的 57.1% —— 区域分组对比",
+          "[销售A] 销售额：整体合计 350.00，均值 116.67，参与统计 3 行 —— 整体规模"
+        ],
+        "insightKinds": [
+          "best_group",
+          "overall_scale"
+        ]
+      },
+      {
+        "sheetName": "销售B",
+        "status": "has_data",
+        "headerRow": 1,
+        "dataRowCount": 3,
+        "skippedUnnamedEmptyCols": 0,
+        "columns": [
+          {
+            "index": 0,
+            "name": "区域",
+            "displayName": "区域",
+            "type": "text",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 3,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 3
+            },
+            "numeric": null,
+            "topValues": [
+              {
+                "value": "华南",
+                "count": 2,
+                "ratio": {
+                  "numerator": 2,
+                  "denominator": 3
+                }
+              },
+              {
+                "value": "华东",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 3
+                }
+              }
+            ]
+          },
+          {
+            "index": 1,
+            "name": "销售额",
+            "displayName": "销售额",
+            "type": "numeric",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 3,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 3
+            },
+            "numeric": {
+              "sum": "500",
+              "mean": "166.6666666666666666666666666666666666666667",
+              "min": "100",
+              "max": "300",
+              "participatingRows": 3,
+              "nonNumericCount": 0,
+              "nonNumericExamples": []
+            },
+            "topValues": null
+          }
+        ],
+        "metric": {
+          "columnName": "销售额",
+          "displayName": "销售额",
+          "reason": "keyword"
+        },
+        "dimensions": {
+          "d1": "区域",
+          "d2": null
+        },
+        "warnings": [],
+        "insights": [
+          "[销售B] 区域：按销售额合计最高的是「华南」，销售额合计 400.00，占全部销售额合计的 80.0% —— 区域分组对比",
+          "[销售B] 销售额：整体合计 500.00，均值 166.67，参与统计 3 行 —— 整体规模"
+        ],
+        "insightKinds": [
+          "best_group",
+          "overall_scale"
+        ]
+      }
+    ]
+  },
+  "ac8-header-only.xlsx": {
+    "sheets": [
+      {
+        "sheetName": "Sheet1",
+        "status": "no_data"
+      }
+    ]
+  },
+  "ac8-empty-sheet-multi.xlsx": {
+    "sheets": [
+      {
+        "sheetName": "销售A",
+        "status": "has_data",
+        "headerRow": 1,
+        "dataRowCount": 3,
+        "skippedUnnamedEmptyCols": 0,
+        "columns": [
+          {
+            "index": 0,
+            "name": "区域",
+            "displayName": "区域",
+            "type": "text",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 3,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 3
+            },
+            "numeric": null,
+            "topValues": [
+              {
+                "value": "华东",
+                "count": 2,
+                "ratio": {
+                  "numerator": 2,
+                  "denominator": 3
+                }
+              },
+              {
+                "value": "华北",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 3
+                }
+              }
+            ]
+          },
+          {
+            "index": 1,
+            "name": "销售额",
+            "displayName": "销售额",
+            "type": "numeric",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 3,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 3
+            },
+            "numeric": {
+              "sum": "350",
+              "mean": "116.6666666666666666666666666666666666666667",
+              "min": "50",
+              "max": "200",
+              "participatingRows": 3,
+              "nonNumericCount": 0,
+              "nonNumericExamples": []
+            },
+            "topValues": null
+          }
+        ],
+        "metric": {
+          "columnName": "销售额",
+          "displayName": "销售额",
+          "reason": "keyword"
+        },
+        "dimensions": {
+          "d1": "区域",
+          "d2": null
+        },
+        "warnings": [],
+        "insights": [
+          "[销售A] 区域：按销售额合计最高的是「华北」，销售额合计 200.00，占全部销售额合计的 57.1% —— 区域分组对比",
+          "[销售A] 销售额：整体合计 350.00，均值 116.67，参与统计 3 行 —— 整体规模"
+        ],
+        "insightKinds": [
+          "best_group",
+          "overall_scale"
+        ]
+      },
+      {
+        "sheetName": "空白Sheet",
+        "status": "no_data"
+      }
+    ]
+  },
+  "ac16-empty-cols.xlsx": {
+    "sheets": [
+      {
+        "sheetName": "Sheet1",
+        "status": "has_data",
+        "headerRow": 1,
+        "dataRowCount": 4,
+        "skippedUnnamedEmptyCols": 1,
+        "columns": [
+          {
+            "index": 0,
+            "name": "区域",
+            "displayName": "区域",
+            "type": "text"
+          },
+          {
+            "index": 1,
+            "name": "品类",
+            "displayName": "品类",
+            "type": "text"
+          },
+          {
+            "index": 2,
+            "name": "销售额",
+            "displayName": "销售额",
+            "type": "numeric"
+          },
+          {
+            "index": 3,
+            "name": "备注",
+            "displayName": "备注",
+            "type": "empty",
+            "isNamedEmpty": true
+          }
+        ],
+        "metric": {
+          "columnName": "销售额",
+          "displayName": "销售额",
+          "reason": "keyword"
+        },
+        "dimensions": {
+          "d1": "区域",
+          "d2": "品类"
+        },
+        "warnings": [
+          "EMPTY_COLUMN"
+        ],
+        "insights": [
+          "[Sheet1] 区域：按销售额合计最高的是「华东」，销售额合计 500.00，占全部销售额合计的 50.0% —— 区域分组对比",
+          "[Sheet1] 销售额：整体合计 1,000.00，均值 250.00，参与统计 4 行 —— 整体规模",
+          "[Sheet1] 品类：按销售额合计最高的是「家居」，销售额合计 600.00，占全部销售额合计的 60.0% —— 品类分组对比"
+        ],
+        "insightKinds": [
+          "best_group",
+          "overall_scale",
+          "secondary_group"
+        ]
+      }
+    ]
+  },
+  "ac17-text-only.xlsx": {
+    "sheets": [
+      {
+        "sheetName": "Sheet1",
+        "status": "has_data",
+        "headerRow": 1,
+        "dataRowCount": 20,
+        "skippedUnnamedEmptyCols": 0,
+        "columns": [
+          {
+            "index": 0,
+            "name": "区域",
+            "displayName": "区域",
+            "type": "text",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 20,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 20
+            },
+            "numeric": null,
+            "topValues": [
+              {
+                "value": "华东",
+                "count": 10,
+                "ratio": {
+                  "numerator": 10,
+                  "denominator": 20
+                }
+              },
+              {
+                "value": "华北",
+                "count": 10,
+                "ratio": {
+                  "numerator": 10,
+                  "denominator": 20
+                }
+              }
+            ]
+          },
+          {
+            "index": 1,
+            "name": "品类",
+            "displayName": "品类",
+            "type": "text",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 20,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 20
+            },
+            "numeric": null,
+            "topValues": [
+              {
+                "value": "数码",
+                "count": 10,
+                "ratio": {
+                  "numerator": 10,
+                  "denominator": 20
+                }
+              },
+              {
+                "value": "家居",
+                "count": 10,
+                "ratio": {
+                  "numerator": 10,
+                  "denominator": 20
+                }
+              }
+            ]
+          },
+          {
+            "index": 2,
+            "name": "备注",
+            "displayName": "备注",
+            "type": "text",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 18,
+            "missingCount": 2,
+            "missingRate": {
+              "numerator": 2,
+              "denominator": 20
+            },
+            "numeric": null,
+            "topValues": [
+              {
+                "value": "文本2",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 18
+                }
+              },
+              {
+                "value": "文本3",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 18
+                }
+              },
+              {
+                "value": "文本4",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 18
+                }
+              }
+            ]
+          },
+          {
+            "index": 3,
+            "name": "空列",
+            "displayName": "空列",
+            "type": "empty",
+            "isNamedEmpty": true,
+            "nonEmptyCount": 0,
+            "missingCount": 20,
+            "missingRate": {
+              "numerator": 20,
+              "denominator": 20
+            },
+            "numeric": null,
+            "topValues": null
+          }
+        ],
+        "metric": null,
+        "dimensions": {
+          "d1": "区域",
+          "d2": "品类"
+        },
+        "warnings": [
+          "EMPTY_COLUMN"
+        ],
+        "insights": [
+          "[Sheet1] 区域：出现次数最多的是「华东」（10 行，占 50.0%）—— 类别分布"
+        ],
+        "insightKinds": [
+          "category_distribution"
+        ]
+      }
+    ]
+  },
+  "ac18-empty-d1.xlsx": {
+    "sheets": [
+      {
+        "sheetName": "销售明细",
+        "status": "has_data",
+        "headerRow": 1,
+        "dataRowCount": 1000,
+        "skippedUnnamedEmptyCols": 0,
+        "columns": [
+          {
+            "index": 0,
+            "name": "区域",
+            "displayName": "区域",
+            "type": "text",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 995,
+            "missingCount": 5,
+            "missingRate": {
+              "numerator": 5,
+              "denominator": 1000
+            },
+            "numeric": null,
+            "topValues": [
+              {
+                "value": "华东",
+                "count": 249,
+                "ratio": {
+                  "numerator": 249,
+                  "denominator": 995
+                }
+              },
+              {
+                "value": "华北",
+                "count": 249,
+                "ratio": {
+                  "numerator": 249,
+                  "denominator": 995
+                }
+              },
+              {
+                "value": "华南",
+                "count": 249,
+                "ratio": {
+                  "numerator": 249,
+                  "denominator": 995
+                }
+              }
+            ]
+          },
+          {
+            "index": 1,
+            "name": "销售额",
+            "displayName": "销售额",
+            "type": "numeric",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 1000,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 1000
+            },
+            "numeric": {
+              "sum": "1495150",
+              "mean": "1495.15",
+              "min": "1000",
+              "max": "2000",
+              "participatingRows": 1000,
+              "nonNumericCount": 0,
+              "nonNumericExamples": []
+            },
+            "topValues": null
+          }
+        ],
+        "metric": {
+          "columnName": "销售额",
+          "displayName": "销售额",
+          "reason": "keyword"
+        },
+        "dimensions": {
+          "d1": "区域",
+          "d2": null
+        },
+        "warnings": [],
+        "insights": [
+          "[销售明细] 区域：按销售额合计最高的是「西南」，销售额合计 373,560.00，占全部销售额合计的 25.0% —— 区域分组对比",
+          "[销售明细] 销售额：整体合计 1,495,150.00，均值 1,495.15，参与统计 1000 行 —— 整体规模"
+        ],
+        "insightKinds": [
+          "best_group",
+          "overall_scale"
+        ]
+      }
+    ]
+  },
+  "ac19-region-cost.xlsx": {
+    "sheets": [
+      {
+        "sheetName": "Sheet1",
+        "status": "has_data",
+        "headerRow": 1,
+        "dataRowCount": 5,
+        "skippedUnnamedEmptyCols": 0,
+        "columns": [
+          {
+            "index": 0,
+            "name": "区域",
+            "displayName": "区域",
+            "type": "text",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 5,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 5
+            },
+            "numeric": null,
+            "topValues": [
+              {
+                "value": "华东",
+                "count": 2,
+                "ratio": {
+                  "numerator": 2,
+                  "denominator": 5
+                }
+              },
+              {
+                "value": "华北",
+                "count": 2,
+                "ratio": {
+                  "numerator": 2,
+                  "denominator": 5
+                }
+              },
+              {
+                "value": "华南",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 5
+                }
+              }
+            ]
+          },
+          {
+            "index": 1,
+            "name": "成本",
+            "displayName": "成本",
+            "type": "numeric",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 5,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 5
+            },
+            "numeric": {
+              "sum": "400",
+              "mean": "80",
+              "min": "60",
+              "max": "100",
+              "participatingRows": 5,
+              "nonNumericCount": 0,
+              "nonNumericExamples": []
+            },
+            "topValues": null
+          }
+        ],
+        "metric": null,
+        "dimensions": {
+          "d1": "区域",
+          "d2": null
+        },
+        "warnings": [],
+        "insights": [
+          "[Sheet1] 区域：出现次数最多的是「华东」（2 行，占 40.0%）—— 类别分布"
+        ],
+        "insightKinds": [
+          "category_distribution"
+        ]
+      }
+    ]
+  },
+  "ac19-region-ratio.xlsx": {
+    "sheets": [
+      {
+        "sheetName": "Sheet1",
+        "status": "has_data",
+        "headerRow": 1,
+        "dataRowCount": 5,
+        "skippedUnnamedEmptyCols": 0,
+        "columns": [
+          {
+            "index": 0,
+            "name": "区域",
+            "displayName": "区域",
+            "type": "text",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 5,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 5
+            },
+            "numeric": null,
+            "topValues": [
+              {
+                "value": "华东",
+                "count": 2,
+                "ratio": {
+                  "numerator": 2,
+                  "denominator": 5
+                }
+              },
+              {
+                "value": "华北",
+                "count": 2,
+                "ratio": {
+                  "numerator": 2,
+                  "denominator": 5
+                }
+              },
+              {
+                "value": "华南",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 5
+                }
+              }
+            ]
+          },
+          {
+            "index": 1,
+            "name": "利润率",
+            "displayName": "利润率",
+            "type": "numeric",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 5,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 5
+            },
+            "numeric": {
+              "sum": "1.3",
+              "mean": "0.26",
+              "min": "0.15",
+              "max": "0.4",
+              "participatingRows": 5,
+              "nonNumericCount": 0,
+              "nonNumericExamples": []
+            },
+            "topValues": null
+          }
+        ],
+        "metric": null,
+        "dimensions": {
+          "d1": "区域",
+          "d2": null
+        },
+        "warnings": [],
+        "insights": [
+          "[Sheet1] 区域：出现次数最多的是「华东」（2 行，占 40.0%）—— 类别分布"
+        ],
+        "insightKinds": [
+          "category_distribution"
+        ]
+      }
+    ]
+  },
+  "ac19-region-price.xlsx": {
+    "sheets": [
+      {
+        "sheetName": "Sheet1",
+        "status": "has_data",
+        "headerRow": 1,
+        "dataRowCount": 5,
+        "skippedUnnamedEmptyCols": 0,
+        "columns": [
+          {
+            "index": 0,
+            "name": "区域",
+            "displayName": "区域",
+            "type": "text",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 5,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 5
+            },
+            "numeric": null,
+            "topValues": [
+              {
+                "value": "华东",
+                "count": 2,
+                "ratio": {
+                  "numerator": 2,
+                  "denominator": 5
+                }
+              },
+              {
+                "value": "华北",
+                "count": 2,
+                "ratio": {
+                  "numerator": 2,
+                  "denominator": 5
+                }
+              },
+              {
+                "value": "华南",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 5
+                }
+              }
+            ]
+          },
+          {
+            "index": 1,
+            "name": "单价",
+            "displayName": "单价",
+            "type": "numeric",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 5,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 5
+            },
+            "numeric": {
+              "sum": "97",
+              "mean": "19.4",
+              "min": "10",
+              "max": "30",
+              "participatingRows": 5,
+              "nonNumericCount": 0,
+              "nonNumericExamples": []
+            },
+            "topValues": null
+          }
+        ],
+        "metric": null,
+        "dimensions": {
+          "d1": "区域",
+          "d2": null
+        },
+        "warnings": [],
+        "insights": [
+          "[Sheet1] 区域：出现次数最多的是「华东」（2 行，占 40.0%）—— 类别分布"
+        ],
+        "insightKinds": [
+          "category_distribution"
+        ]
+      }
+    ]
+  },
+  "ac19-ratio-only.xlsx": {
+    "sheets": [
+      {
+        "sheetName": "Sheet1",
+        "status": "has_data",
+        "insights": [],
+        "insightStatus": "no_metric_no_dimension"
+      }
+    ]
+  },
+  "ac20-numeric-only.xlsx": {
+    "sheets": [
+      {
+        "sheetName": "Sheet1",
+        "status": "has_data",
+        "headerRow": 1,
+        "dataRowCount": 4,
+        "skippedUnnamedEmptyCols": 0,
+        "columns": [
+          {
+            "index": 0,
+            "name": "销售额",
+            "displayName": "销售额",
+            "type": "numeric",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 4,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 4
+            },
+            "numeric": {
+              "sum": "1000",
+              "mean": "250",
+              "min": "100",
+              "max": "400",
+              "participatingRows": 4,
+              "nonNumericCount": 0,
+              "nonNumericExamples": []
+            },
+            "topValues": null
+          },
+          {
+            "index": 1,
+            "name": "成本",
+            "displayName": "成本",
+            "type": "numeric",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 4,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 4
+            },
+            "numeric": {
+              "sum": "600",
+              "mean": "150",
+              "min": "60",
+              "max": "240",
+              "participatingRows": 4,
+              "nonNumericCount": 0,
+              "nonNumericExamples": []
+            },
+            "topValues": null
+          }
+        ],
+        "metric": {
+          "columnName": "销售额",
+          "displayName": "销售额",
+          "reason": "keyword"
+        },
+        "dimensions": {
+          "d1": null,
+          "d2": null
+        },
+        "warnings": [],
+        "insights": [
+          "[Sheet1] 销售额：整体合计 1,000.00，均值 250.00，参与统计 4 行 —— 整体规模"
+        ],
+        "insightKinds": [
+          "overall_scale"
+        ]
+      }
+    ]
+  },
+  "dup-columns.xlsx": {
+    "sheets": [
+      {
+        "sheetName": "Sheet1",
+        "status": "has_data",
+        "headerRow": 1,
+        "dataRowCount": 4,
+        "skippedUnnamedEmptyCols": 0,
+        "columns": [
+          {
+            "index": 0,
+            "name": "区域",
+            "displayName": "区域",
+            "type": "text",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 4,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 4
+            },
+            "numeric": null,
+            "topValues": [
+              {
+                "value": "华东",
+                "count": 2,
+                "ratio": {
+                  "numerator": 2,
+                  "denominator": 4
+                }
+              },
+              {
+                "value": "华北",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 4
+                }
+              },
+              {
+                "value": "华南",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 4
+                }
+              }
+            ]
+          },
+          {
+            "index": 1,
+            "name": "品类",
+            "displayName": "品类",
+            "type": "text",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 4,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 4
+            },
+            "numeric": null,
+            "topValues": [
+              {
+                "value": "数码",
+                "count": 2,
+                "ratio": {
+                  "numerator": 2,
+                  "denominator": 4
+                }
+              },
+              {
+                "value": "家居",
+                "count": 2,
+                "ratio": {
+                  "numerator": 2,
+                  "denominator": 4
+                }
+              }
+            ]
+          },
+          {
+            "index": 2,
+            "name": "销售额",
+            "displayName": "销售额（C列）",
+            "type": "numeric",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 4,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 4
+            },
+            "numeric": {
+              "sum": "1000",
+              "mean": "250",
+              "min": "100",
+              "max": "400",
+              "participatingRows": 4,
+              "nonNumericCount": 0,
+              "nonNumericExamples": []
+            },
+            "topValues": null
+          },
+          {
+            "index": 3,
+            "name": "门店",
+            "displayName": "门店",
+            "type": "text",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 4,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 4
+            },
+            "numeric": null,
+            "topValues": [
+              {
+                "value": "门店1",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 4
+                }
+              },
+              {
+                "value": "门店2",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 4
+                }
+              },
+              {
+                "value": "门店3",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 4
+                }
+              }
+            ]
+          },
+          {
+            "index": 4,
+            "name": "备注",
+            "displayName": "备注",
+            "type": "text",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 4,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 4
+            },
+            "numeric": null,
+            "topValues": [
+              {
+                "value": "备注1",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 4
+                }
+              },
+              {
+                "value": "备注2",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 4
+                }
+              },
+              {
+                "value": "备注3",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 4
+                }
+              }
+            ]
+          },
+          {
+            "index": 5,
+            "name": "销售额",
+            "displayName": "销售额（F列）",
+            "type": "numeric",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 4,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 4
+            },
+            "numeric": {
+              "sum": "260",
+              "mean": "65",
+              "min": "50",
+              "max": "80",
+              "participatingRows": 4,
+              "nonNumericCount": 0,
+              "nonNumericExamples": []
+            },
+            "topValues": null
+          }
+        ],
+        "metric": {
+          "columnName": "销售额",
+          "displayName": "销售额（C列）",
+          "reason": "keyword"
+        },
+        "dimensions": {
+          "d1": "区域",
+          "d2": "品类"
+        },
+        "warnings": [],
+        "insights": [
+          "[Sheet1] 区域：按销售额（C列）合计最高的是「华东」，销售额（C列）合计 400.00，占全部销售额（C列）合计的 40.0% —— 区域分组对比",
+          "[Sheet1] 销售额（C列）：整体合计 1,000.00，均值 250.00，参与统计 4 行 —— 整体规模",
+          "[Sheet1] 品类：按销售额（C列）合计最高的是「家居」，销售额（C列）合计 700.00，占全部销售额（C列）合计的 70.0% —— 品类分组对比"
+        ],
+        "insightKinds": [
+          "best_group",
+          "overall_scale",
+          "secondary_group"
+        ]
+      }
+    ]
+  },
+  "totalm-negative.xlsx": {
+    "sheets": [
+      {
+        "sheetName": "退货明细",
+        "status": "has_data",
+        "headerRow": 1,
+        "dataRowCount": 4,
+        "skippedUnnamedEmptyCols": 0,
+        "columns": [
+          {
+            "index": 0,
+            "name": "区域",
+            "displayName": "区域",
+            "type": "text",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 4,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 4
+            },
+            "numeric": null,
+            "topValues": [
+              {
+                "value": "华北",
+                "count": 2,
+                "ratio": {
+                  "numerator": 2,
+                  "denominator": 4
+                }
+              },
+              {
+                "value": "华东",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 4
+                }
+              },
+              {
+                "value": "华南",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 4
+                }
+              }
+            ]
+          },
+          {
+            "index": 1,
+            "name": "销售额",
+            "displayName": "销售额",
+            "type": "numeric",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 4,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 4
+            },
+            "numeric": {
+              "sum": "-100",
+              "mean": "-25",
+              "min": "-100",
+              "max": "100",
+              "participatingRows": 4,
+              "nonNumericCount": 0,
+              "nonNumericExamples": []
+            },
+            "topValues": null
+          }
+        ],
+        "metric": {
+          "columnName": "销售额",
+          "displayName": "销售额",
+          "reason": "keyword"
+        },
+        "dimensions": {
+          "d1": "区域",
+          "d2": null
+        },
+        "warnings": [],
+        "insights": [
+          "[退货明细] 区域：按销售额合计最高的是「华东」，销售额合计 100.00，占全部销售额合计的 — —— 区域分组对比",
+          "[退货明细] 销售额：整体合计 -100.00，均值 -25.00，参与统计 4 行 —— 整体规模"
+        ],
+        "insightKinds": [
+          "best_group",
+          "overall_scale"
+        ]
+      }
+    ]
+  },
+  "date-serial.xlsx": {
+    "sheets": [
+      {
+        "sheetName": "Sheet1",
+        "status": "has_data",
+        "headerRow": 1,
+        "dataRowCount": 3,
+        "skippedUnnamedEmptyCols": 0,
+        "columns": [
+          {
+            "index": 0,
+            "name": "日期",
+            "displayName": "日期",
+            "type": "date",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 3,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 3
+            },
+            "numeric": null,
+            "topValues": null
+          },
+          {
+            "index": 1,
+            "name": "数值",
+            "displayName": "数值",
+            "type": "numeric",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 3,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 3
+            },
+            "numeric": {
+              "sum": "60",
+              "mean": "20",
+              "min": "10",
+              "max": "30",
+              "participatingRows": 3,
+              "nonNumericCount": 0,
+              "nonNumericExamples": []
+            },
+            "topValues": null
+          }
+        ],
+        "metric": {
+          "columnName": "数值",
+          "displayName": "数值",
+          "reason": "fallback"
+        },
+        "dimensions": {
+          "d1": null,
+          "d2": null
+        },
+        "warnings": [],
+        "insights": [
+          "[Sheet1] 数值：整体合计 60.00，均值 20.00，参与统计 3 行 —— 整体规模"
+        ],
+        "insightKinds": [
+          "overall_scale"
+        ]
+      }
+    ]
+  },
+  "merged-header.xlsx": {
+    "sheets": [
+      {
+        "sheetName": "Sheet1",
+        "status": "has_data",
+        "warnings_includes": "MERGED_HEADER_UNSUPPORTED"
+      }
+    ]
+  },
+  "sample-biff8.xls": {
+    "sheets": [
+      {
+        "sheetName": "Sheet1",
+        "status": "has_data",
+        "headerRow": 1,
+        "dataRowCount": 3,
+        "skippedUnnamedEmptyCols": 0,
+        "columns": [
+          {
+            "index": 0,
+            "name": "区域",
+            "displayName": "区域",
+            "type": "text",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 3,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 3
+            },
+            "numeric": null,
+            "topValues": [
+              {
+                "value": "华东",
+                "count": 2,
+                "ratio": {
+                  "numerator": 2,
+                  "denominator": 3
+                }
+              },
+              {
+                "value": "华北",
+                "count": 1,
+                "ratio": {
+                  "numerator": 1,
+                  "denominator": 3
+                }
+              }
+            ]
+          },
+          {
+            "index": 1,
+            "name": "销售额",
+            "displayName": "销售额",
+            "type": "numeric",
+            "isNamedEmpty": false,
+            "nonEmptyCount": 3,
+            "missingCount": 0,
+            "missingRate": {
+              "numerator": 0,
+              "denominator": 3
+            },
+            "numeric": {
+              "sum": "350",
+              "mean": "116.6666666666666666666666666666666666666667",
+              "min": "50",
+              "max": "200",
+              "participatingRows": 3,
+              "nonNumericCount": 0,
+              "nonNumericExamples": []
+            },
+            "topValues": null
+          }
+        ],
+        "metric": {
+          "columnName": "销售额",
+          "displayName": "销售额",
+          "reason": "keyword"
+        },
+        "dimensions": {
+          "d1": "区域",
+          "d2": null
+        },
+        "warnings": [],
+        "insights": [
+          "[Sheet1] 区域：按销售额合计最高的是「华北」，销售额合计 200.00，占全部销售额合计的 57.1% —— 区域分组对比",
+          "[Sheet1] 销售额：整体合计 350.00，均值 116.67，参与统计 3 行 —— 整体规模"
+        ],
+        "insightKinds": [
+          "best_group",
+          "overall_scale"
+        ]
+      }
+    ]
+  }
+}

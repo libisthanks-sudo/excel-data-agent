@@ -34,7 +34,7 @@
   - 机器信息：CPU 型号（如 `sysctl -n machdep.cpu.brand_string` / `/proc/cpuinfo`）、物理/逻辑核数、内存容量、OS 版本、Chrome 版本、Node 版本；
   - **单核基准**：运行 `scripts/cpu-bench.mjs`（固定确定性 CPU 负载，输出 `singleCoreScore` 与 `durationMs`）；
   - 每个夹具元数据：`fixture, form(realistic|long_text), rows, cols, totalCells, fileBytes, decompressedBytes, sheetCount`；
-  - 每次运行：总耗时、阶段 `timings`（`guardMs / xlsxReadMs / parseSheetsMs / overviewMs / insightsMs`）、主线程渲染耗时、`jsHeapPeakMB`、`browserRssPeakMB`、`crashed: boolean`、是否触发 45–60 s 优化路径/是否 >60 s。
+  - 每次运行：总耗时、阶段 `timings`（`arrayBufferMs / guardMs / xlsxReadMs / parseSheetsMs / overviewMs / insightsMs`，P2-4）、主线程渲染耗时、`jsHeapPeakMB`（页面+Worker JS 堆，另记 `pageJsHeapPeakMB` / `workerJsHeapPeakMB`）、`browserRssPeakMB`、`crashed: boolean`、是否触发 45–60 s 优化路径/是否 >60 s。
 - 若实际测试机与基线不同（如 x86 4 核 8 GB），必须记录差异，由架构师/PM 确认是否同档可比较（单核基准分作为参考）。
 - 计时起点：用户确认选择文件（`setInputFiles` 完成）→ `requestAnimationFrame` 后 `data-testid="analysis-result"` 与洞察列表渲染完成。每档样例至少 3 次取中位数，并报告最小值/最大值。
 
@@ -68,14 +68,14 @@
 
 | 项 | 值/规则 |
 | --- | --- |
-| 解析前护栏（xlsx） | `fflate` 读 ZIP 中央目录累计未压缩大小 `decompressedBytes`；流式解压 `xl/worksheets/sheet*.xml` 读 `<dimension>` 估算单元格数，缺失时流式计数 `<c` 标签并在超限时提前中止 |
-| 解析前护栏（xls） | 解析 OLE CFB 目录定位 `Workbook`/`Book` 流，检查流大小并扫描 BIFF `DIMENSIONS`/行记录估算单元格数；结构损坏 → `CORRUPT_FILE` |
-| 护栏阈值（A9 初值） | 解压后 > **200 MB** 或估算单元格 > **6,000,000** → `FILE_TOO_COMPLEX`，**不调用 `XLSX.read`**；解析后保留实际单元格数兜底断言 |
-| 阈值校准 | T7 用合法 18–20 MB 真实行列夹具实测峰值内存后校准；准则：合法 20 MB 销售表不误杀、畸形文件不 OOM；变更记录于 `report.json` 与本表 |
+| 解析前护栏（xlsx） | 自研 ZIP 中央目录解析汇总声明未压缩大小 upfront 拒绝；逐条目流式解压（`fflate` `Inflate`、小块缓冲）累计**实际解压字节数**并超限即中止；worksheet XML 读取 `<dimension>` 并与中央目录未压缩大小交叉校验（夸大/低估/缺失 → 回退流式 `<c` 计数且提前中止） |
+| 解析前护栏（xls，P2-7 简化） | 解析 OLE CFB 头/目录链完整性；检测 `EncryptedPackage`/`EncryptionInfo` → `ENCRYPTED_FILE`；定位 `Workbook`/`Book` 流校验流大小 ≤ 文件大小与解压上限；不做 BIFF 扫描，单元格数依赖解析后兜底；结构损坏 → `CORRUPT_FILE` |
+| 护栏阈值（A9 实测校准后保留） | 解压后 > **200 MB** 或估算单元格 > **6,000,000** → `FILE_TOO_COMPLEX`，**不调用 `XLSX.read`**；解析后保留实际单元格数兜底断言 |
+| 阈值校准（T7 实测） | 合法夹具护栏冒烟全部通过：20 MB 真实行列夹具解压 **144.61 MiB** / 估算 **4,380,010** 单元格（阈值占用 72%/73%）；5 MB 夹具 35.45 MiB / 1,100,010；18 MB 夹具 131.96 MiB / 4,000,010；18 MB 长文本 35.79 MiB / 200,010。200 MB / 6M 阈值保留不改（见 `tests/perf/report.json` 的 `guardSmoke`） |
 | 峰值内存采集 | Playwright CDP：轮询 `Performance.getMetrics` 获取页面与 Worker target 的 `JSHeapUsedSize`/`JSHeapTotalSize`（建议 200 ms 间隔），记录峰值 `jsHeapPeakMB`；采样浏览器进程树 RSS 峰值 `browserRssPeakMB` |
 | 验收护栏（初值，T7 校准） | 页面+Worker JS 堆峰值 ≤ **1024 MB**；浏览器 RSS 峰值 ≤ **2048 MB**；全程无 crash/OOM。超限即 AC10/AC14 性能验收失败 |
 | 内存释放 | 逐 Sheet 提取后释放 SheetJS 工作表引用与原始格网；不长期持有整本 workbook 完整 cell 对象；每次运行结束/超时/重置 `terminate()` Worker |
-| 单测约束 | 护栏超限时必须断言 `XLSX.read` 未被调用；覆盖 ZIP 中央目录异常、无 `<dimension>`、`<c` 计数超限提前停止、xls BIFF 维度估算、损坏 OLE |
+| 单测约束 | 护栏超限时必须断言 `XLSX.read` 未被调用；覆盖 ZIP 中央目录异常、无 `<dimension>`、`<c` 计数超限提前停止、`<dimension>` 交叉校验（夸大/低估回退）、实际解压字节上限、OLE 加密标记与损坏 OLE |
 
 ### 2.6 big.js 微基准与回退（T7 前置门禁）
 
@@ -89,14 +89,16 @@
 - **优化触发**：5–20 MB 实测进入 45–60 s → 验收仍通过但必须进入优化路径（在报告与任务中记录，优化后复测）；>60 s → 立即暂停该验收项并同步 PM 决策，不得以 90 s 超时作为可接受结果。
 - **优化顺序**：① 用 `timings` 定位 guard/read/parse_sheets/overview+insights/render；② 减少格网/单元格对象分配与字符串拷贝、避免不必要的格式化、必要时按 Sheet 丢弃原始格网；③ 数值统计路径切换 BigInt 缩放；④ 仍不达标 → 同步 PM 评估拆分文件或调整暂定 SLA。
 - **阶段粒度与等待提示**：SheetJS `XLSX.read` 为一次性同步整本解析，`read` 阶段无法在库内部再细分进度；`read` 期间 UI 保持「读取文件」进行中并展示等待提示：「文件越大处理时间越长，请耐心等待（最长等待 90 秒）；超时可重试或拆分文件。」；报告中单独计量 `guardMs`、`xlsxReadMs` 与 `parseSheetsMs` 以便定位。
-- **待回填实测表**（实现/测试后填写并附 `report.json` 路径）：
+- **实测结果（T7，`tests/perf/report.json`，参考环境 Apple M1 / 8 核 / 16 GB / Darwin 27.2.0 / Chrome 140.0.7339.186 / Node v24.6.0；3 次中位数）**：
 
-| 夹具 | 形态 | 行数×列数 | 单元格数 | 文件/解压字节 | 目标 | 实测端到端 | 峰值 JS 堆 / RSS | 阶段耗时（guard/read/parse/overview+insights/render） |
+| 夹具 | 形态 | 行数×列数 | 单元格数 | 文件 / 解压 | 目标 | 实测端到端中位数（min/max） | 峰值 JS 堆 / RSS | 阶段耗时中位数（arrayBuffer/guard/read/parse/overview+insights/render） |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 5 MB 真实 | realistic | | | | ≤15 s | | | |
-| 18 MB 真实 | realistic | | | | ≤60 s | | | |
-| 20 MB 真实 | realistic | | | | ≤60 s | | | |
-| 18 MB 长文本 | long_text | | | | 单独计时 | | | |
+| 5 MB 真实 | realistic | 110,000×10 | 1,100,000 | 4.95 MiB / 35.45 MiB | ≤15 s | **2,980 ms**（2,830.6/3,164.9） | 93.2 MB / 595.2 MB | 3 / 237.1 / 1,342.7 / 243.1 / 35.7 / 1,118.4 ms |
+| 18 MB 真实 | realistic | 400,000×10 | 4,000,000 | 18.10 MiB / 131.96 MiB | ≤60 s | **9,051.6 ms**（8,644.4/9,290.6） | 271 MB / 879.6 MB | 9.4 / 713.9 / 5,405 / 815.7 / 124 / 1,990.4 ms |
+| 20 MB 真实 | realistic | 438,000×10 | 4,380,000 | 19.85 MiB / 144.61 MiB | ≤60 s | **9,208.1 ms**（9,202.9/9,840.9） | 301.7 MB / 985 MB | 10.3 / 767.9 / 5,390.1 / 882.4 / 135.7 / 2,017.5 ms |
+| 18 MB 长文本 | long_text | 20,000×10 | 200,000 | 18.53 MiB / 35.79 MiB | 单独计时 | **5,327.6 ms**（4,890.4/6,012.6） | 303.4 MB / 787.6 MB | 13 / 457.2 / 2,117.6 / 62.9 / 8.2 / 2,667 ms |
+
+判读：真实行列规模 18/20 MB 端到端中位数约 9.1–9.2 s（≤45 s 正常区间），无 45–60 s 优化触发，无 >60 s 暂停项；全程无崩溃/OOM；JS 堆与 RSS 峰值均显著低于 1024 MB / 2048 MB 护栏。`bench-numeric.mjs` 1M 单元格 big.js 耗时 624.57 ms ≤ 3.0 s 门禁（无需 BigInt 回退），单核基准分见 `report.json`。
 
 ### 2.8 实现侧性能准则
 
@@ -155,7 +157,7 @@
 - 本地可观测手段：
   - UI 阶段步骤（含大文件等待提示）与错误码展示，用户可据此反馈问题；
   - 开发/测试模式 `console.debug` 输出阶段耗时（仅 `import.meta.env.DEV` 或测试构建启用，生产构建剔除）；
-  - `RESULT.elapsedMs` 与 `timings{guardMs,xlsxReadMs,parseSheetsMs,overviewMs,insightsMs}` 在性能测试中采集输出到 `report.json`；
+  - `RESULT.elapsedMs` 与 `timings{arrayBufferMs,guardMs,xlsxReadMs,parseSheetsMs,overviewMs,insightsMs}` 在性能测试中采集输出到 `report.json`；
   - 全局未捕获异常在 UI 显示 `INTERNAL_ERROR` 边界提示，不暴露堆栈。
 
 ## 6. 兼容性与可维护性

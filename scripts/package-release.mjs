@@ -1,0 +1,58 @@
+#!/usr/bin/env node
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+/**
+ * 组装预构建发布包 release/excel-data-agent/（ADR-006）：
+ * 包含 dist/、server/serve.mjs、server/launch.mjs、start.command、start.bat、
+ * 启动说明.txt、THIRD_PARTY_NOTICES.md；无需 npm install / 构建 / 网络。
+ */
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const distDir = path.join(repoRoot, 'dist');
+const releaseDir = path.join(repoRoot, 'release', 'excel-data-agent');
+
+if (!fs.existsSync(path.join(distDir, 'index.html'))) {
+  console.error('未找到 dist/index.html，请先运行 npm run build');
+  process.exit(1);
+}
+
+fs.rmSync(releaseDir, { recursive: true, force: true });
+fs.mkdirSync(path.join(releaseDir, 'server'), { recursive: true });
+fs.cpSync(distDir, path.join(releaseDir, 'dist'), { recursive: true });
+
+for (const file of ['serve.mjs', 'launch.mjs']) {
+  fs.copyFileSync(path.join(repoRoot, 'server', file), path.join(releaseDir, 'server', file));
+}
+for (const file of ['start.command', 'start.bat', '启动说明.txt', 'THIRD_PARTY_NOTICES.md']) {
+  const src = path.join(repoRoot, file);
+  if (!fs.existsSync(src)) {
+    console.error(`缺少发布包文件：${file}`);
+    process.exit(1);
+  }
+  fs.copyFileSync(src, path.join(releaseDir, file));
+}
+fs.chmodSync(path.join(releaseDir, 'start.command'), 0o755);
+
+// 发布包不包含 node_modules/源码/测试/设计文档
+const forbidden = ['node_modules', 'src', 'tests', 'scripts', 'design', 'package.json', 'package-lock.json'];
+const leftovers = forbidden.filter((f) => fs.existsSync(path.join(releaseDir, f)));
+if (leftovers.length > 0) {
+  console.error(`发布包包含不应存在的文件：${leftovers.join(', ')}`);
+  process.exit(1);
+}
+
+const size = (() => {
+  let total = 0;
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(p);
+      else total += fs.statSync(p).size;
+    }
+  };
+  walk(releaseDir);
+  return total;
+})();
+
+console.log(`发布包已生成：${path.relative(repoRoot, releaseDir)}（${(size / 1024 / 1024).toFixed(2)} MiB）`);
