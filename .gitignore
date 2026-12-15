@@ -1,0 +1,10 @@
+node_modules/
+dist/
+release/
+coverage/
+playwright-report/
+test-results/
+tests/fixtures/generated/
+tests/perf/generated/
+*.log
+.DS_Store
